@@ -1,0 +1,84 @@
+/* Bootstrap se carga desde angular.json (array "styles"). */
+
+html,
+body {
+  height: 100%;
+}
+
+/* ===== Estilos del markdown renderizado =====
+   Deben ser globales porque el HTML se inyecta con [innerHTML] y no recibe
+   el encapsulado de estilos de Angular. */
+.doc-content {
+  line-height: 1.6;
+}
+.doc-content h1 { font-size: 1.7em; font-weight: 700; margin: 0.6em 0 0.3em; }
+.doc-content h2 { font-size: 1.4em; font-weight: 700; margin: 0.6em 0 0.3em; }
+.doc-content h3 { font-size: 1.2em; font-weight: 600; margin: 0.5em 0 0.3em; }
+.doc-content h4 { font-size: 1.05em; font-weight: 600; margin: 0.5em 0 0.3em; }
+.doc-content p { margin: 0.5em 0; }
+.doc-content ul,
+.doc-content ol { margin: 0.5em 0; padding-left: 1.5em; }
+.doc-content ul { list-style: disc; }
+.doc-content ol { list-style: decimal; }
+.doc-content code {
+  background: #f3f4f6;
+  padding: 0.1em 0.3em;
+  border-radius: 0.25em;
+  font-size: 0.9em;
+}
+.doc-content pre {
+  background: #f3f4f6;
+  padding: 0.75em;
+  border-radius: 0.375em;
+  overflow-x: auto;
+  margin: 0.5em 0;
+}
+.doc-content pre code { background: none; padding: 0; }
+.doc-content blockquote {
+  border-left: 3px solid #d1d5db;
+  padding-left: 0.75em;
+  color: #4b5563;
+  margin: 0.5em 0;
+}
+.doc-content a { color: #0d6efd; text-decoration: underline; }
+.doc-content table { border-collapse: collapse; margin: 0.5em 0; }
+.doc-content th,
+.doc-content td { border: 1px solid #d1d5db; padding: 0.25em 0.5em; }
+
+/* ===== Anclajes de comentarios ===== */
+mark.anchor-mark {
+  background: #fff3cd;
+  border-radius: 0.125em;
+  padding: 0;
+  cursor: pointer;
+}
+mark.anchor-mark.active {
+  background: #ffc107;
+}
+mark.pending-anchor {
+  background: #ffe69c;
+  border-radius: 0.125em;
+  padding: 0;
+}
+sup.anchor-ref {
+  color: #0d6efd;
+  font-size: 0.7em;
+  font-weight: 700;
+  margin: 0 1px;
+  cursor: pointer;
+}
+.highlight-comment {
+  box-shadow: 0 0 0 2px #0d6efd;
+}
+
+/* ===== Utilidades de layout para el visor ===== */
+.doc-wrap {
+  max-width: 860px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.comment-pane {
+  width: 340px;
+  min-width: 340px;
+  flex-shrink: 0;
+}

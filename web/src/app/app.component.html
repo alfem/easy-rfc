@@ -1,0 +1,36 @@
+<div class="d-flex flex-column vh-100">
+  <header
+    *ngIf="auth.isLoggedIn"
+    class="d-flex align-items-center justify-content-between px-3 py-2 bg-dark text-white"
+  >
+    <div class="d-flex align-items-center gap-3">
+      <span class="fw-bold fs-5">easy-rfc</span>
+      <a
+        routerLink="/documents"
+        routerLinkActive="fw-bold"
+        class="text-white text-decoration-none small"
+      >
+        Documentos
+      </a>
+      <a
+        *ngIf="auth.isAdmin"
+        routerLink="/admin"
+        routerLinkActive="fw-bold"
+        class="text-white text-decoration-none small"
+      >
+        Administración
+      </a>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <span *ngIf="auth.currentUser" class="text-white-50 small">
+        {{ auth.currentUser.username }}
+        <span *ngIf="auth.isAdmin" class="badge text-bg-secondary">admin</span>
+      </span>
+      <button (click)="logout()" class="btn btn-sm btn-outline-light">Salir</button>
+    </div>
+  </header>
+
+  <main class="flex-grow-1 overflow-hidden">
+    <router-outlet />
+  </main>
+</div>
