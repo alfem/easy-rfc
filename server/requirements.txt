@@ -6,5 +6,8 @@ python-multipart
 bcrypt
 PyJWT
 gitpython
+ldap3
+fpdf2
+markdown
 pytest
 httpx

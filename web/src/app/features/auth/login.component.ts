@@ -15,7 +15,7 @@ import { AuthService } from '../../core/auth.service';
           <h1 class="h4 fw-bold text-center mb-4">easy-rfc</h1>
           <form (ngSubmit)="submit()">
             <div class="mb-3">
-              <label class="form-label small text-muted">Usuario</label>
+              <label class="form-label small text-muted">Username</label>
               <input
                 [(ngModel)]="username"
                 name="username"
@@ -24,7 +24,7 @@ import { AuthService } from '../../core/auth.service';
               />
             </div>
             <div class="mb-3">
-              <label class="form-label small text-muted">Contraseña</label>
+              <label class="form-label small text-muted">Password</label>
               <input
                 [(ngModel)]="password"
                 name="password"
@@ -34,7 +34,7 @@ import { AuthService } from '../../core/auth.service';
               />
             </div>
             <p *ngIf="error" class="text-danger small mb-2">{{ error }}</p>
-            <button type="submit" class="btn btn-primary w-100">Entrar</button>
+            <button type="submit" class="btn btn-primary w-100">Sign in</button>
           </form>
         </div>
       </div>
@@ -55,7 +55,7 @@ export class LoginComponent {
     this.error = '';
     this.auth.login(this.username, this.password).subscribe({
       next: () => this.auth.loadMe().subscribe(() => this.router.navigate(['/documents'])),
-      error: () => (this.error = 'Usuario o contraseña incorrectos'),
+      error: () => (this.error = 'Invalid username or password'),
     });
   }
 }

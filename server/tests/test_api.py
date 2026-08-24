@@ -1,4 +1,4 @@
-"""Pruebas de integración de la API."""
+"""API integration tests."""
 
 from .conftest import auth_header
 
@@ -26,7 +26,7 @@ def test_create_user_and_login(client):
     )
     assert resp.status_code == 201
     assert resp.json()["username"] == "alice"
-    # alice puede autenticarse
+    # alice can authenticate
     assert "Authorization" in auth_header(client, "alice", "secret")
 
 
@@ -49,52 +49,52 @@ def test_non_admin_cannot_create_user(client):
 def test_document_and_comments_flow(client):
     admin = auth_header(client, "admin", "admin")
 
-    # Subir un documento markdown
+    # Upload a markdown document
     resp = client.post(
         "/documents/upload",
-        data={"title": "Ejemplo"},
-        files={"file": ("ejemplo.md", b"# Titulo\n\nParrafo de prueba.", "text/markdown")},
+        data={"title": "Example"},
+        files={"file": ("example.md", b"# Title\n\nTest paragraph.", "text/markdown")},
         headers=admin,
     )
     assert resp.status_code == 201
     doc = resp.json()
-    assert doc["content"] == "# Titulo\n\nParrafo de prueba."
+    assert doc["content"] == "# Title\n\nTest paragraph."
 
-    # Listar documentos
+    # List documents
     resp = client.get("/documents", headers=admin)
     assert resp.status_code == 200
     assert len(resp.json()) == 1
 
-    # Comentario general
+    # General comment
     resp = client.post(
         f"/documents/{doc['id']}/comments",
-        json={"body": "Comentario general"},
+        json={"body": "General comment"},
         headers=admin,
     )
     assert resp.status_code == 201
-    assert resp.json()["anchor_start"] is None
+    assert resp.json()["link_start"] is None
     assert resp.json()["author_username"] == "admin"
 
-    # Comentario anclado
+    # Linked comment
     resp = client.post(
         f"/documents/{doc['id']}/comments",
-        json={"body": "Comentario anclado", "anchor_start": 2, "anchor_end": 8, "anchor_text": "Titulo"},
+        json={"body": "Linked comment", "link_start": 2, "link_end": 7, "link_text": "Title"},
         headers=admin,
     )
     assert resp.status_code == 201
-    anchored_id = resp.json()["id"]
-    assert resp.json()["anchor_text"] == "Titulo"
+    linked_id = resp.json()["id"]
+    assert resp.json()["link_text"] == "Title"
 
-    # Respuesta encadenada
+    # Threaded reply
     resp = client.post(
-        f"/comments/{anchored_id}/reply",
-        json={"body": "Respuesta"},
+        f"/comments/{linked_id}/reply",
+        json={"body": "Reply"},
         headers=admin,
     )
     assert resp.status_code == 201
-    assert resp.json()["parent_id"] == anchored_id
+    assert resp.json()["parent_id"] == linked_id
 
-    # Listar comentarios
+    # List comments
     resp = client.get(f"/documents/{doc['id']}/comments", headers=admin)
     assert resp.status_code == 200
     assert len(resp.json()) == 3
@@ -104,8 +104,8 @@ def test_download_document(client):
     admin = auth_header(client, "admin", "admin")
     resp = client.post(
         "/documents/upload",
-        data={"title": "guia.md"},
-        files={"file": ("guia.md", b"# Guia\n\n- item1\n- item2", "text/markdown")},
+        data={"title": "guide.md"},
+        files={"file": ("guide.md", b"# Guide\n\n- item1\n- item2", "text/markdown")},
         headers=admin,
     )
     doc = resp.json()
@@ -114,22 +114,22 @@ def test_download_document(client):
     assert resp.status_code == 200
     assert resp.headers["content-type"].startswith("text/markdown")
     assert "attachment" in resp.headers["content-disposition"]
-    assert "guia.md" in resp.headers["content-disposition"]
-    assert resp.content == b"# Guia\n\n- item1\n- item2"
+    assert "guide.md" in resp.headers["content-disposition"]
+    assert resp.content == b"# Guide\n\n- item1\n- item2"
 
 
 def test_document_report(client):
     admin = auth_header(client, "admin", "admin")
     resp = client.post(
         "/documents/upload",
-        data={"title": "informe"},
-        files={"file": ("informe.md", b"# Titulo\n\nTexto.\n\n- a\n- b", "text/markdown")},
+        data={"title": "report"},
+        files={"file": ("report.md", b"# Title\n\nText.\n\n- a\n- b", "text/markdown")},
         headers=admin,
     )
     doc = resp.json()
     client.post(
         f"/documents/{doc['id']}/comments",
-        json={"body": "comentario", "anchor_start": 2, "anchor_end": 8, "anchor_text": "Titulo"},
+        json={"body": "comment", "link_start": 2, "link_end": 7, "link_text": "Title"},
         headers=admin,
     )
     client.post(f"/documents/{doc['id']}/comments", json={"body": "general"}, headers=admin)
@@ -141,7 +141,7 @@ def test_document_report(client):
     full_len = len(resp.content)
     assert full_len > 500
 
-    # sin comentarios: PDF válido y más pequeño que el completo
+    # without comments: valid PDF and smaller than the full one
     resp = client.get(f"/documents/{doc['id']}/report?include_comments=false", headers=admin)
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "application/pdf"
@@ -165,7 +165,7 @@ def test_ldap_settings(client):
     assert resp.json()["ldap.enabled"] == "true"
     assert resp.json()["ldap.server"] == "ldap://ldap.example.com"
 
-    # se desactiva para no afectar al resto de tests
+    # disable so it doesn't affect the other tests
     client.put("/ldap/settings", json={"ldap.enabled": "false"}, headers=admin)
 
 
@@ -174,7 +174,7 @@ def test_ldap_only_registered_users(client, monkeypatch):
 
     admin = auth_header(client, "admin", "admin")
 
-    # Dar de alta un usuario LDAP (sin contraseña local)
+    # Register an LDAP user (no local password)
     resp = client.post(
         "/users",
         json={"username": "ldapuser", "email": "", "password": "", "source": "ldap"},
@@ -183,59 +183,59 @@ def test_ldap_only_registered_users(client, monkeypatch):
     assert resp.status_code == 201
     assert resp.json()["source"] == "ldap"
 
-    # Activar LDAP y simular que la autenticación LDAP siempre tiene éxito
+    # Enable LDAP and simulate always-successful LDAP authentication
     client.put("/ldap/settings", json={"ldap.enabled": "true"}, headers=admin)
     monkeypatch.setattr(ldap_module, "authenticate_ldap", lambda *a, **k: True)
 
-    # El usuario LDAP dado de alta puede entrar
+    # The registered LDAP user can sign in
     resp = client.post("/auth/token", data={"username": "ldapuser", "password": "x"})
     assert resp.status_code == 200
 
-    # Un usuario NO dado de alta no puede entrar (no hay auto-provisión)
-    resp = client.post("/auth/token", data={"username": "desconocido", "password": "x"})
+    # An unregistered user cannot sign in (no auto-provisioning)
+    resp = client.post("/auth/token", data={"username": "unknown", "password": "x"})
     assert resp.status_code == 400
 
-    # desactivar LDAP
+    # disable LDAP
     client.put("/ldap/settings", json={"ldap.enabled": "false"}, headers=admin)
 
 
 def test_document_visibility_by_group(client):
     admin = auth_header(client, "admin", "admin")
 
-    # Documento sin asignar
+    # Unassigned document
     resp = client.post(
         "/documents/upload",
-        data={"title": "doc-no-asignado"},
-        files={"file": ("d.md", b"# Doc\n\ntexto", "text/markdown")},
+        data={"title": "doc-unassigned"},
+        files={"file": ("d.md", b"# Doc\n\ntext", "text/markdown")},
         headers=admin,
     )
     doc = resp.json()
 
-    # Usuario sin grupos
+    # User with no groups
     resp = client.post(
         "/users",
-        json={"username": "pepe", "email": "", "password": "secreto"},
+        json={"username": "pepe", "email": "", "password": "secret"},
         headers=admin,
     )
     pepe_id = resp.json()["id"]
-    pepe = auth_header(client, "pepe", "secreto")
+    pepe = auth_header(client, "pepe", "secret")
 
-    # Sin grupos no ve ningún documento (ni los no asignados)
+    # With no groups they see no documents (not even unassigned ones)
     resp = client.get("/documents", headers=pepe)
     assert resp.status_code == 200
     assert resp.json() == []
 
-    # Y no puede acceder al documento no asignado
+    # And cannot access the unassigned document
     resp = client.get(f"/documents/{doc['id']}", headers=pepe)
     assert resp.status_code == 403
 
-    # Asignar a pepe a un grupo y el documento a ese grupo
-    resp = client.post("/groups", json={"name": "grupo1"}, headers=admin)
+    # Assign pepe to a group and the document to that group
+    resp = client.post("/groups", json={"name": "group1"}, headers=admin)
     gid = resp.json()["id"]
     client.put(f"/groups/{gid}/members", json={"member_ids": [pepe_id]}, headers=admin)
     client.post(f"/documents/{doc['id']}/assign", json={"group_id": gid}, headers=admin)
 
-    # Ahora pepe ve solo ese documento
+    # Now pepe sees only that document
     resp = client.get("/documents", headers=pepe)
     assert resp.status_code == 200
     assert [d["id"] for d in resp.json()] == [doc["id"]]
@@ -251,7 +251,7 @@ def test_document_assign_deadline(client):
     )
     doc = resp.json()
 
-    # Asignar fecha de cierre en formato naive (sin zona horaria)
+    # Assign a deadline in naive format (no timezone)
     resp = client.post(
         f"/documents/{doc['id']}/assign",
         json={"group_id": None, "deadline": "2026-09-01T15:00"},
@@ -260,7 +260,7 @@ def test_document_assign_deadline(client):
     assert resp.status_code == 200
     assert resp.json()["deadline"] is not None
 
-    # Leer de vuelta: la fecha/hora debe mantenerse sin descuadre
+    # Read back: the date/time must be preserved without shifting
     resp = client.get(f"/documents/{doc['id']}", headers=admin)
     deadline = resp.json()["deadline"]
     assert deadline is not None
@@ -271,18 +271,18 @@ def test_document_close_reopen(client):
     admin = auth_header(client, "admin", "admin")
     resp = client.post(
         "/documents/upload",
-        data={"title": "doc-cerrar"},
+        data={"title": "doc-close"},
         files={"file": ("d.md", b"# h", "text/markdown")},
         headers=admin,
     )
     doc = resp.json()
 
-    # cerrar
+    # close
     resp = client.post(f"/documents/{doc['id']}/close", headers=admin)
     assert resp.status_code == 200
     assert resp.json()["debate_closed"] is True
 
-    # reabrir
+    # reopen
     resp = client.post(f"/documents/{doc['id']}/reopen", headers=admin)
     assert resp.status_code == 200
     assert resp.json()["debate_closed"] is False

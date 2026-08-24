@@ -11,10 +11,10 @@ import { DocumentSummary } from '../../core/models';
   template: `
     <div class="h-100 overflow-auto p-4 bg-light">
       <div class="mx-auto" style="max-width: 56rem;">
-        <h1 class="h4 fw-bold mb-4">Documentos a debate</h1>
-        <div *ngIf="loading" class="text-muted small">Cargando...</div>
+        <h1 class="h4 fw-bold mb-4">Documents under review</h1>
+        <div *ngIf="loading" class="text-muted small">Loading...</div>
         <div *ngIf="!loading && documents.length === 0" class="text-muted small">
-          No hay documentos disponibles.
+          No documents available.
         </div>
         <div class="list-group">
           <a
@@ -26,10 +26,10 @@ import { DocumentSummary } from '../../core/models';
             <span class="small" [class.text-danger]="d.debate_closed">
               {{
                 d.debate_closed
-                  ? 'Cerrado'
+                  ? 'Closed'
                   : d.deadline
-                    ? 'Cierre: ' + (d.deadline | date: 'shortDate')
-                    : 'Sin fecha límite'
+                    ? 'Deadline: ' + (d.deadline | date: 'shortDate')
+                    : 'No deadline'
               }}
             </span>
           </a>

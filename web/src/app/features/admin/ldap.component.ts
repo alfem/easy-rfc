@@ -9,7 +9,7 @@ import { ApiService } from '../../core/api.service';
   imports: [CommonModule, FormsModule],
   template: `
     <div class="mx-auto" style="max-width: 40rem;">
-      <h2 class="h5 fw-semibold mb-3">Autenticación LDAP</h2>
+      <h2 class="h5 fw-semibold mb-3">LDAP authentication</h2>
       <form (ngSubmit)="save()" class="card card-body p-3" autocomplete="off">
         <div class="form-check form-switch mb-3">
           <input
@@ -19,11 +19,11 @@ import { ApiService } from '../../core/api.service';
             name="enabled"
             id="ldapEnabled"
           />
-          <label class="form-check-label" for="ldapEnabled">Habilitar LDAP</label>
+          <label class="form-check-label" for="ldapEnabled">Enable LDAP</label>
         </div>
 
         <div class="mb-3">
-          <label class="form-label small text-muted">Servidor</label>
+          <label class="form-label small text-muted">Server</label>
           <input
             [(ngModel)]="server"
             name="server"
@@ -32,7 +32,7 @@ import { ApiService } from '../../core/api.service';
           />
           <div class="form-check mt-1">
             <input class="form-check-input" type="checkbox" [(ngModel)]="useSsl" name="useSsl" id="ldapUseSsl" />
-            <label class="form-check-label small" for="ldapUseSsl">Usar SSL (ldaps)</label>
+            <label class="form-check-label small" for="ldapUseSsl">Use SSL (ldaps)</label>
           </div>
         </div>
 
@@ -48,7 +48,7 @@ import { ApiService } from '../../core/api.service';
 
         <div class="row g-2">
           <div class="col">
-            <label class="form-label small text-muted">Bind DN (usuario de servicio)</label>
+            <label class="form-label small text-muted">Bind DN (service account)</label>
             <input
               [(ngModel)]="bindDn"
               name="bindDn"
@@ -57,7 +57,7 @@ import { ApiService } from '../../core/api.service';
             />
           </div>
           <div class="col">
-            <label class="form-label small text-muted">Contraseña de bind</label>
+            <label class="form-label small text-muted">Bind password</label>
             <input
               [(ngModel)]="bindPassword"
               name="bindPassword"
@@ -65,23 +65,23 @@ import { ApiService } from '../../core/api.service';
               autocomplete="new-password"
               class="form-control form-control-sm"
             />
-            <div class="form-text small">Déjalo en blanco para no cambiarla.</div>
+            <div class="form-text small">Leave blank to keep it unchanged.</div>
           </div>
         </div>
 
         <div class="mb-3 mt-2">
-          <label class="form-label small text-muted">Filtro de usuario</label>
+          <label class="form-label small text-muted">User filter</label>
           <input
             [(ngModel)]="userFilter"
             name="userFilter"
             placeholder="(uid={username})"
             class="form-control form-control-sm"
           />
-          <div class="form-text small">El marcador &#123;username&#125; se sustituye por el usuario.</div>
+          <div class="form-text small">The &#123;username&#125; placeholder is replaced by the username.</div>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-sm">Guardar</button>
-        <p *ngIf="saved" class="text-success small mt-2 mb-0">Configuración guardada.</p>
+        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+        <p *ngIf="saved" class="text-success small mt-2 mb-0">Settings saved.</p>
       </form>
     </div>
   `,

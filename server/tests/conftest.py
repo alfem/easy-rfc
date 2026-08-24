@@ -1,11 +1,11 @@
-"""Configura un entorno de base de datos aislado antes de importar la app."""
+"""Sets up an isolated database environment before importing the app."""
 
 import os
 import shutil
 
 TEST_DATA_DIR = "./testdata"
 
-# Aislar la base de datos de test del entorno de desarrollo.
+# Isolate the test database from the development environment.
 shutil.rmtree(TEST_DATA_DIR, ignore_errors=True)
 os.makedirs(TEST_DATA_DIR, exist_ok=True)
 os.environ["EASYRFC_DATA_DIR"] = TEST_DATA_DIR

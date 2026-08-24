@@ -1,4 +1,4 @@
-"""Motor y sesión de SQLAlchemy (SQLite)."""
+"""SQLAlchemy engine and session (SQLite)."""
 
 import os
 
@@ -7,7 +7,7 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from .config import settings
 
-# Garantiza que exista el directorio de datos antes de crear el motor.
+# Ensure the data directory exists before creating the engine.
 os.makedirs(settings.data_dir, exist_ok=True)
 
 engine = create_engine(
@@ -22,7 +22,7 @@ class Base(DeclarativeBase):
 
 
 def get_db():
-    """Dependencia FastAPI que cede una sesión por petición."""
+    """FastAPI dependency that yields a session per request."""
     db = SessionLocal()
     try:
         yield db

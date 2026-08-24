@@ -10,7 +10,7 @@
         routerLinkActive="fw-bold"
         class="text-white text-decoration-none small"
       >
-        Documentos
+        Documents
       </a>
       <a
         *ngIf="auth.isAdmin"
@@ -18,7 +18,7 @@
         routerLinkActive="fw-bold"
         class="text-white text-decoration-none small"
       >
-        Administración
+        Administration
       </a>
     </div>
     <div class="d-flex align-items-center gap-3">
@@ -26,7 +26,7 @@
         {{ auth.currentUser.username }}
         <span *ngIf="auth.isAdmin" class="badge text-bg-secondary">admin</span>
       </span>
-      <button (click)="logout()" class="btn btn-sm btn-outline-light">Salir</button>
+      <button (click)="logout()" class="btn btn-sm btn-outline-light">Sign out</button>
     </div>
   </header>
 

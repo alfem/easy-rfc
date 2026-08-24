@@ -10,12 +10,12 @@ import { Repo } from '../../core/models';
   imports: [CommonModule, FormsModule],
   template: `
     <div class="mx-auto" style="max-width: 52rem;">
-      <h2 class="h5 fw-semibold mb-3">Repositorios fuente</h2>
+      <h2 class="h5 fw-semibold mb-3">Source repositories</h2>
 
       <form (ngSubmit)="add()" class="card card-body p-3 mb-3">
         <div class="row g-2 align-items-end">
           <div class="col-md-3">
-            <label class="form-label small text-muted">Nombre</label>
+            <label class="form-label small text-muted">Name</label>
             <input [(ngModel)]="name" name="name" class="form-control form-control-sm" />
           </div>
           <div class="col-md-5">
@@ -23,7 +23,7 @@ import { Repo } from '../../core/models';
             <input [(ngModel)]="url" name="url" placeholder="https://..." class="form-control form-control-sm" />
           </div>
           <div class="col-md-2">
-            <label class="form-label small text-muted">Usuario</label>
+            <label class="form-label small text-muted">Username</label>
             <input [(ngModel)]="username" name="username" class="form-control form-control-sm" />
           </div>
           <div class="col-md-2">
@@ -31,7 +31,7 @@ import { Repo } from '../../core/models';
             <input [(ngModel)]="credential" name="credential" type="password" class="form-control form-control-sm" />
           </div>
           <div class="col-auto">
-            <button type="submit" class="btn btn-primary btn-sm">Añadir</button>
+            <button type="submit" class="btn btn-primary btn-sm">Add</button>
           </div>
         </div>
       </form>
@@ -40,9 +40,9 @@ import { Repo } from '../../core/models';
         <table class="table table-sm align-middle mb-0">
           <thead>
             <tr class="text-muted small">
-              <th>Nombre</th>
+              <th>Name</th>
               <th>URL</th>
-              <th>Último sync</th>
+              <th>Last sync</th>
               <th></th>
             </tr>
           </thead>
@@ -53,7 +53,7 @@ import { Repo } from '../../core/models';
               <td>{{ r.last_synced_at ? (r.last_synced_at | date: 'short') : '—' }}</td>
               <td class="text-end">
                 <button (click)="sync(r.id)" class="btn btn-link btn-sm text-primary p-0 me-2">Sync</button>
-                <button (click)="remove(r.id)" class="btn btn-link btn-sm text-danger p-0">Eliminar</button>
+                <button (click)="remove(r.id)" class="btn btn-link btn-sm text-danger p-0">Delete</button>
               </td>
             </tr>
           </tbody>

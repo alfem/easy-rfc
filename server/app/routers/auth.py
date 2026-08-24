@@ -1,4 +1,4 @@
-"""Rutas de autenticación."""
+"""Authentication routes."""
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
@@ -20,12 +20,12 @@ def login(
     )
     settings = ldap.get_ldap_settings(db)
 
-    # 1) LDAP (si está habilitado) solo para usuarios ya dados de alta con origen LDAP.
+    # 1) LDAP (if enabled) only for users already registered with LDAP origin.
     if ldap.ldap_enabled(settings) and user is not None and user.source == "ldap":
         if ldap.authenticate_ldap(form.username, form.password, settings):
             return schemas.Token(access_token=create_access_token(user.id))
 
-    # 2) Usuarios locales.
+    # 2) Local users.
     if (
         user is not None
         and user.source == "local"
@@ -33,7 +33,7 @@ def login(
     ):
         return schemas.Token(access_token=create_access_token(user.id))
 
-    raise HTTPException(status_code=400, detail="Usuario o contraseña incorrectos")
+    raise HTTPException(status_code=400, detail="Invalid username or password")
 
 
 @router.get("/me", response_model=schemas.UserOut)

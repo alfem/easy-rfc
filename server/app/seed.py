@@ -1,4 +1,4 @@
-"""Creación del usuario administrador inicial."""
+"""Creation of the initial administrator user."""
 
 from .auth import hash_password
 from .config import settings

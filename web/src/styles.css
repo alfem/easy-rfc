@@ -1,13 +1,13 @@
-/* Bootstrap se carga desde angular.json (array "styles"). */
+/* Bootstrap is loaded from angular.json (the "styles" array). */
 
 html,
 body {
   height: 100%;
 }
 
-/* ===== Estilos del markdown renderizado =====
-   Deben ser globales porque el HTML se inyecta con [innerHTML] y no recibe
-   el encapsulado de estilos de Angular. */
+/* ===== Rendered markdown styles =====
+   These must be global because the HTML is injected with [innerHTML] and does
+   not receive Angular's style encapsulation. */
 .doc-content {
   line-height: 1.6;
 }
@@ -45,22 +45,22 @@ body {
 .doc-content th,
 .doc-content td { border: 1px solid #d1d5db; padding: 0.25em 0.5em; }
 
-/* ===== Anclajes de comentarios ===== */
-mark.anchor-mark {
+/* ===== Comment links ===== */
+mark.link-mark {
   background: #fff3cd;
   border-radius: 0.125em;
   padding: 0;
   cursor: pointer;
 }
-mark.anchor-mark.active {
+mark.link-mark.active {
   background: #ffc107;
 }
-mark.pending-anchor {
+mark.pending-link {
   background: #ffe69c;
   border-radius: 0.125em;
   padding: 0;
 }
-sup.anchor-ref {
+sup.link-ref {
   color: #0d6efd;
   font-size: 0.7em;
   font-weight: 700;
@@ -71,7 +71,7 @@ sup.anchor-ref {
   box-shadow: 0 0 0 2px #0d6efd;
 }
 
-/* ===== Utilidades de layout para el visor ===== */
+/* ===== Viewer layout utilities ===== */
 .doc-wrap {
   max-width: 860px;
   margin-left: auto;

@@ -28,9 +28,9 @@ export interface Comment {
   author_id: number;
   author_username: string;
   parent_id: number | null;
-  anchor_start: number | null;
-  anchor_end: number | null;
-  anchor_text: string | null;
+  link_start: number | null;
+  link_end: number | null;
+  link_text: string | null;
   body: string;
   created_at: string;
 }

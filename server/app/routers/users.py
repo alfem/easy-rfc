@@ -1,4 +1,4 @@
-"""Gestión de usuarios (solo administradores)."""
+"""User management (administrators only)."""
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -27,12 +27,12 @@ def create_user(
         db.query(models.User).filter(models.User.username == data.username).first()
         is not None
     ):
-        raise HTTPException(status_code=400, detail="El usuario ya existe")
+        raise HTTPException(status_code=400, detail="User already exists")
 
     source = data.source if data.source in ("local", "ldap") else "local"
     if source == "local" and not data.password:
         raise HTTPException(
-            status_code=400, detail="La contraseña es obligatoria para usuarios locales"
+            status_code=400, detail="Password is required for local users"
         )
 
     user = models.User(
@@ -57,7 +57,7 @@ def update_user(
 ):
     user = db.get(models.User, user_id)
     if user is None:
-        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+        raise HTTPException(status_code=404, detail="User not found")
     if data.email is not None:
         user.email = data.email
     if data.password is not None:
@@ -76,9 +76,9 @@ def delete_user(
     current: models.User = Depends(require_admin),
 ):
     if user_id == current.id:
-        raise HTTPException(status_code=400, detail="No puedes eliminarte a ti mismo")
+        raise HTTPException(status_code=400, detail="You cannot delete yourself")
     user = db.get(models.User, user_id)
     if user is None:
-        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+        raise HTTPException(status_code=404, detail="User not found")
     db.delete(user)
     db.commit()

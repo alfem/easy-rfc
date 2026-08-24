@@ -1,8 +1,8 @@
-"""Autenticación LDAP configurable desde la interfaz de administración.
+"""LDAP authentication configurable from the admin interface.
 
-Sigue el patrón de validación usado en la organización: buscar el DN del usuario
-en el árbol y luego hacer bind con sus credenciales (ver test-login-ldap.py).
-Los fallos se registran en el log para poder diagnosticarlos.
+Follows the validation pattern used in the organization: find the user's DN in
+the tree and then bind with their credentials (see test-login-ldap.py).
+Failures are logged so they can be diagnosed.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ _PREFIX = "ldap."
 
 
 def _escape_ldap(value: str) -> str:
-    """Escapa caracteres especiales en un valor para un filtro LDAP."""
+    """Escapes special characters in a value for an LDAP filter."""
     for src, dst in (
         ("\\", "\\5c"),
         ("*", "\\2a"),
@@ -42,7 +42,7 @@ def _escape_ldap(value: str) -> str:
 
 
 def get_ldap_settings(db: Session) -> dict[str, str]:
-    """Devuelve los ajustes LDAP persistidos, sobre los valores por defecto."""
+    """Returns the persisted LDAP settings, merged over the defaults."""
     settings = dict(DEFAULT_SETTINGS)
     rows = (
         db.query(models.Setting)
@@ -59,16 +59,16 @@ def ldap_enabled(settings: dict[str, str]) -> bool:
 
 
 def authenticate_ldap(username: str, password: str, settings: dict[str, str]) -> bool:
-    """Devuelve True si las credenciales son válidas contra el LDAP configurado."""
+    """Returns True if the credentials are valid against the configured LDAP."""
     if not username or not password:
-        logger.warning("LDAP: username o password vacíos")
+        logger.warning("LDAP: empty username or password")
         return False
     try:
         from ldap3 import ANONYMOUS, NONE, SIMPLE, SUBTREE, Connection, Server
 
         use_ssl = settings.get("ldap.use_ssl", "false").strip().lower() == "true"
         server_url = settings["ldap.server"]
-        logger.info("LDAP: conectando a %s (ssl=%s)", server_url, use_ssl)
+        logger.info("LDAP: connecting to %s (ssl=%s)", server_url, use_ssl)
         server = Server(
             server_url,
             use_ssl=use_ssl,
@@ -80,7 +80,7 @@ def authenticate_ldap(username: str, password: str, settings: dict[str, str]) ->
         bind_password = settings["ldap.bind_password"] or None
         auth = SIMPLE if bind_user else ANONYMOUS
 
-        # 1) Buscar el DN del usuario en el árbol (bind de servicio o anónimo).
+        # 1) Find the user's DN in the tree (service or anonymous bind).
         conn = Connection(
             server,
             user=bind_user,
@@ -90,7 +90,7 @@ def authenticate_ldap(username: str, password: str, settings: dict[str, str]) ->
         )
         if not conn.bind():
             logger.warning(
-                "LDAP: fallo en el bind de búsqueda (auth=%s): %s",
+                "LDAP: search bind failed (auth=%s): %s",
                 auth,
                 conn.result,
             )
@@ -100,7 +100,7 @@ def authenticate_ldap(username: str, password: str, settings: dict[str, str]) ->
             "{username}", _escape_ldap(username)
         )
         logger.info(
-            "LDAP: buscando filtro '%s' bajo base '%s'",
+            "LDAP: searching filter '%s' under base '%s'",
             search_filter,
             settings["ldap.base_dn"],
         )
@@ -112,7 +112,7 @@ def authenticate_ldap(username: str, password: str, settings: dict[str, str]) ->
         )
         if not conn.entries:
             logger.warning(
-                "LDAP: usuario '%s' no encontrado (filtro '%s', base '%s')",
+                "LDAP: user '%s' not found (filter '%s', base '%s')",
                 username,
                 search_filter,
                 settings["ldap.base_dn"],
@@ -120,10 +120,10 @@ def authenticate_ldap(username: str, password: str, settings: dict[str, str]) ->
             conn.unbind()
             return False
         user_dn = conn.entries[0].entry_dn
-        logger.info("LDAP: DN encontrado: %s", user_dn)
+        logger.info("LDAP: DN found: %s", user_dn)
         conn.unbind()
 
-        # 2) Bind con las credenciales reales del usuario.
+        # 2) Bind with the user's real credentials.
         user_conn = Connection(
             server,
             user=user_dn,
@@ -132,11 +132,11 @@ def authenticate_ldap(username: str, password: str, settings: dict[str, str]) ->
             receive_timeout=10,
         )
         if user_conn.bind():
-            logger.info("LDAP: login correcto para '%s'", username)
+            logger.info("LDAP: login OK for '%s'", username)
             user_conn.unbind()
             return True
-        logger.warning("LDAP: credenciales incorrectas para '%s' (DN %s)", username, user_dn)
+        logger.warning("LDAP: invalid credentials for '%s' (DN %s)", username, user_dn)
         return False
     except Exception as exc:
-        logger.exception("LDAP: error inesperado validando '%s': %s", username, exc)
+        logger.exception("LDAP: unexpected error validating '%s': %s", username, exc)
         return False

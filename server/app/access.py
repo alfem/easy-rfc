@@ -1,4 +1,4 @@
-"""Reglas de acceso a documentos."""
+"""Document access rules."""
 
 from sqlalchemy.orm import Session
 
@@ -6,8 +6,8 @@ from . import models
 
 
 def document_accessible(user: models.User, document: models.Document, db: Session) -> bool:
-    """Un usuario solo puede ver/comentar un documento si es admin o si el
-    documento está asignado a un grupo del que es miembro."""
+    """A user can view/comment a document only if they are an admin or if the
+    document is assigned to a group they belong to."""
     if user.is_admin:
         return True
     if document.group_id is None:

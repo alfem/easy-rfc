@@ -10,20 +10,20 @@ import { Group, User } from '../../core/models';
   imports: [CommonModule, FormsModule],
   template: `
     <div class="mx-auto" style="max-width: 52rem;">
-      <h2 class="h5 fw-semibold mb-3">Grupos</h2>
+      <h2 class="h5 fw-semibold mb-3">Groups</h2>
 
       <form (ngSubmit)="add()" class="card card-body p-3 mb-3">
         <div class="row g-2 align-items-end">
           <div class="col">
-            <label class="form-label small text-muted">Nombre</label>
+            <label class="form-label small text-muted">Name</label>
             <input [(ngModel)]="name" name="name" class="form-control form-control-sm" />
           </div>
           <div class="col">
-            <label class="form-label small text-muted">Descripción</label>
+            <label class="form-label small text-muted">Description</label>
             <input [(ngModel)]="description" name="description" class="form-control form-control-sm" />
           </div>
           <div class="col-auto">
-            <button type="submit" class="btn btn-primary btn-sm">Crear grupo</button>
+            <button type="submit" class="btn btn-primary btn-sm">Create group</button>
           </div>
         </div>
       </form>
@@ -40,7 +40,7 @@ import { Group, User } from '../../core/models';
             >
               <span>{{ g.name }}</span>
               <button (click)="$event.stopPropagation(); remove(g.id)" class="btn btn-link btn-sm text-danger p-0">
-                Eliminar
+                Delete
               </button>
             </div>
           </div>
@@ -48,7 +48,7 @@ import { Group, User } from '../../core/models';
 
         <div class="col-md-7">
           <div *ngIf="selectedGroupId !== null" class="card card-body p-3">
-            <h3 class="h6 fw-semibold mb-2">Miembros</h3>
+            <h3 class="h6 fw-semibold mb-2">Members</h3>
             <div *ngFor="let u of users" class="form-check">
               <input
                 class="form-check-input"
@@ -58,7 +58,7 @@ import { Group, User } from '../../core/models';
               />
               <label class="form-check-label">{{ u.username }}</label>
             </div>
-            <button (click)="saveMembers()" class="btn btn-primary btn-sm mt-2">Guardar miembros</button>
+            <button (click)="saveMembers()" class="btn btn-primary btn-sm mt-2">Save members</button>
           </div>
         </div>
       </div>

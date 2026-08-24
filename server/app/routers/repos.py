@@ -1,4 +1,4 @@
-"""Repositorios fuente Git (solo administradores)."""
+"""Git source repositories (administrators only)."""
 
 from datetime import datetime, timezone
 
@@ -46,7 +46,7 @@ def delete_repo(
 ):
     repo = db.get(models.Repo, repo_id)
     if repo is None:
-        raise HTTPException(status_code=404, detail="Repositorio no encontrado")
+        raise HTTPException(status_code=404, detail="Repository not found")
     db.delete(repo)
     db.commit()
 
@@ -59,11 +59,11 @@ def sync(
 ):
     repo = db.get(models.Repo, repo_id)
     if repo is None:
-        raise HTTPException(status_code=404, detail="Repositorio no encontrado")
+        raise HTTPException(status_code=404, detail="Repository not found")
     try:
         sync_repo(repo)
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=400, detail=f"Error al sincronizar: {exc}")
+        raise HTTPException(status_code=400, detail=f"Error syncing: {exc}")
     repo.last_synced_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(repo)

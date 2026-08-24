@@ -1,4 +1,4 @@
-"""Esquemas Pydantic (entrada/salida de la API)."""
+"""Pydantic schemas (API input/output)."""
 
 from datetime import datetime
 
@@ -11,7 +11,7 @@ class Token(BaseModel):
     token_type: str = "bearer"
 
 
-# --- Usuarios ---
+# --- Users ---
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -36,7 +36,7 @@ class UserUpdate(BaseModel):
     is_admin: bool | None = None
 
 
-# --- Grupos ---
+# --- Groups ---
 class GroupOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -73,7 +73,7 @@ class RepoCreate(BaseModel):
     credential: str = ""
 
 
-# --- Documentos ---
+# --- Documents ---
 class DocumentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -103,12 +103,12 @@ class DocumentAssign(BaseModel):
     deadline: datetime | None = None
 
 
-# --- Comentarios ---
+# --- Comments ---
 class CommentCreate(BaseModel):
     body: str
-    anchor_start: int | None = None
-    anchor_end: int | None = None
-    anchor_text: str | None = None
+    link_start: int | None = None
+    link_end: int | None = None
+    link_text: str | None = None
 
 
 class CommentReply(BaseModel):
@@ -121,8 +121,8 @@ class CommentOut(BaseModel):
     author_id: int
     author_username: str
     parent_id: int | None
-    anchor_start: int | None
-    anchor_end: int | None
-    anchor_text: str | None
+    link_start: int | None
+    link_end: int | None
+    link_text: str | None
     body: str
     created_at: datetime

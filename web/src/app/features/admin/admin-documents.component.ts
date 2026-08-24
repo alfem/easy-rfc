@@ -10,28 +10,28 @@ import { DocumentSummary, Group, Repo } from '../../core/models';
   imports: [CommonModule, FormsModule],
   template: `
     <div class="mx-auto" style="max-width: 74rem;">
-      <h2 class="h5 fw-semibold mb-3">Documentos</h2>
+      <h2 class="h5 fw-semibold mb-3">Documents</h2>
 
       <form (ngSubmit)="upload()" class="card card-body p-3 mb-3">
-        <h3 class="h6 fw-medium">Subir archivo .md</h3>
+        <h3 class="h6 fw-medium">Upload .md file</h3>
         <div class="d-flex gap-2 align-items-center">
-          <input [(ngModel)]="uploadTitle" name="uploadTitle" placeholder="Título" class="form-control form-control-sm flex-grow-1" />
+          <input [(ngModel)]="uploadTitle" name="uploadTitle" placeholder="Title" class="form-control form-control-sm flex-grow-1" />
           <input type="file" accept=".md,.markdown,text/markdown" (change)="onFileChange($event)" class="form-control form-control-sm" style="max-width: 18rem;" />
-          <button type="submit" [disabled]="!file" class="btn btn-primary btn-sm flex-shrink-0">Subir</button>
+          <button type="submit" [disabled]="!file" class="btn btn-primary btn-sm flex-shrink-0">Upload</button>
         </div>
       </form>
 
       <form (ngSubmit)="createFromRepo()" class="card card-body p-3 mb-3">
-        <h3 class="h6 fw-medium">Crear desde repositorio</h3>
+        <h3 class="h6 fw-medium">Create from repository</h3>
         <div class="d-flex gap-2 align-items-center">
           <select [(ngModel)]="fromRepoId" name="fromRepoId" class="form-select form-select-sm" style="max-width: 14rem;">
-            <option [ngValue]="null">Selecciona un repo...</option>
+            <option [ngValue]="null">Select a repository...</option>
             <option *ngFor="let r of repos" [ngValue]="r.id">{{ r.name }}</option>
           </select>
-          <input [(ngModel)]="sourcePath" name="sourcePath" placeholder="Ruta del archivo (p.ej. spec-driven.md)" class="form-control form-control-sm flex-grow-1" />
-          <input [(ngModel)]="fromRepoTitle" name="fromRepoTitle" placeholder="Título (opcional)" class="form-control form-control-sm" />
+          <input [(ngModel)]="sourcePath" name="sourcePath" placeholder="File path (e.g. spec-driven.md)" class="form-control form-control-sm flex-grow-1" />
+          <input [(ngModel)]="fromRepoTitle" name="fromRepoTitle" placeholder="Title (optional)" class="form-control form-control-sm" />
           <button type="submit" [disabled]="fromRepoId === null || !sourcePath.trim()" class="btn btn-primary btn-sm flex-shrink-0">
-            Crear
+            Create
           </button>
         </div>
       </form>
@@ -40,10 +40,10 @@ import { DocumentSummary, Group, Repo } from '../../core/models';
         <table class="table table-sm align-middle mb-0">
           <thead>
             <tr class="text-muted small">
-              <th style="min-width: 14rem;">Título</th>
-              <th style="min-width: 11rem;">Grupo</th>
-              <th style="min-width: 14rem;">Cierre</th>
-              <th class="text-end">Acciones</th>
+              <th style="min-width: 14rem;">Title</th>
+              <th style="min-width: 11rem;">Group</th>
+              <th style="min-width: 14rem;">Deadline</th>
+              <th class="text-end">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -54,7 +54,7 @@ import { DocumentSummary, Group, Repo } from '../../core/models';
               </td>
               <td>
                 <select [ngModel]="assignGroup[d.id]" (ngModelChange)="assignGroup[d.id] = $event; onChange(d.id)" class="form-select form-select-sm">
-                  <option value="">Sin grupo</option>
+                  <option value="">No group</option>
                   <option *ngFor="let g of groups" [value]="g.id">{{ g.name }}</option>
                 </select>
               </td>
@@ -62,14 +62,14 @@ import { DocumentSummary, Group, Repo } from '../../core/models';
                 <input [ngModel]="assignDeadline[d.id]" (ngModelChange)="assignDeadline[d.id] = $event; onChange(d.id)" type="date" class="form-control form-control-sm" />
               </td>
               <td class="text-end text-nowrap">
-                <button *ngIf="isDirty(d.id)" (click)="save(d.id)" class="btn btn-sm btn-primary me-1">Guardar cambios</button>
-                <button *ngIf="!d.debate_closed" (click)="close(d.id)" class="btn btn-sm btn-outline-secondary me-1">Cerrar</button>
-                <button *ngIf="d.debate_closed" (click)="reopen(d.id)" class="btn btn-sm btn-outline-success me-1">Reabrir</button>
-                <button (click)="remove(d.id)" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                <button *ngIf="isDirty(d.id)" (click)="save(d.id)" class="btn btn-sm btn-primary me-1">Save changes</button>
+                <button *ngIf="!d.debate_closed" (click)="close(d.id)" class="btn btn-sm btn-outline-secondary me-1">Close</button>
+                <button *ngIf="d.debate_closed" (click)="reopen(d.id)" class="btn btn-sm btn-outline-success me-1">Reopen</button>
+                <button (click)="remove(d.id)" class="btn btn-sm btn-outline-danger">Delete</button>
               </td>
             </tr>
             <tr *ngIf="documents.length === 0">
-              <td colspan="4" class="text-muted small">No hay documentos.</td>
+              <td colspan="4" class="text-muted small">No documents.</td>
             </tr>
           </tbody>
         </table>
@@ -112,7 +112,7 @@ export class AdminDocumentsComponent implements OnInit {
     });
   }
 
-  /** Convierte la fecha ISO del backend al formato del input date (YYYY-MM-DD). */
+  /** Converts the backend ISO date to the date input format (YYYY-MM-DD). */
   private toLocalInput(iso: string | null): string {
     if (!iso) return '';
     return iso.slice(0, 10);
@@ -129,11 +129,11 @@ export class AdminDocumentsComponent implements OnInit {
   save(id: number): void {
     const g = this.assignGroup[id];
     const groupId = g ? Number(g) : null;
-    // Se envía la fecha a medianoche (el backend guarda un datetime).
+    // The date is sent at midnight (the backend stores a datetime).
     const deadline = this.assignDeadline[id] ? this.assignDeadline[id] + 'T00:00' : null;
     this.api.assignDocument(id, groupId, deadline).subscribe({
       next: () => this.loadDocs(),
-      error: (err) => console.error('Error al guardar', err),
+      error: (err) => console.error('Error saving', err),
     });
   }
 
@@ -171,7 +171,7 @@ export class AdminDocumentsComponent implements OnInit {
   }
 
   remove(id: number): void {
-    if (!confirm('¿Seguro que quieres eliminar este documento?')) return;
+    if (!confirm('Are you sure you want to delete this document?')) return;
     this.api.deleteDocument(id).subscribe(() => this.loadDocs());
   }
 }

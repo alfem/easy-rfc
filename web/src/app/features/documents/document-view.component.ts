@@ -7,7 +7,7 @@ import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { Comment, DocumentDetail } from '../../core/models';
 
-interface PendingAnchor {
+interface PendingLink {
   start: number;
   end: number;
   text: string;
@@ -29,7 +29,7 @@ export class DocumentViewComponent implements OnInit {
   loading = true;
 
   newCommentBody = '';
-  pendingAnchor: PendingAnchor | null = null;
+  pendingLink: PendingLink | null = null;
   replyingTo: number | null = null;
   replyBody = '';
   showReportModal = false;
@@ -57,11 +57,11 @@ export class DocumentViewComponent implements OnInit {
     if (!this.document) return;
     this.api.listComments(this.document.id).subscribe((cs) => {
       this.comments = cs;
-      setTimeout(() => this.applyAnchors());
+      setTimeout(() => this.applyLinks());
     });
   }
 
-  // ---- Descarga / informe ----
+  // ---- Download / report ----
   download(): void {
     if (!this.document) return;
     this.api
@@ -82,7 +82,7 @@ export class DocumentViewComponent implements OnInit {
   }
 
   private baseName(): string {
-    return (this.document?.title || 'documento').replace(/\.(md|markdown|pdf)$/i, '');
+    return (this.document?.title || 'document').replace(/\.(md|markdown|pdf)$/i, '');
   }
 
   private saveBlob(blob: Blob, filename: string): void {
@@ -96,7 +96,7 @@ export class DocumentViewComponent implements OnInit {
     URL.revokeObjectURL(url);
   }
 
-  // ---- Selección de texto y anclaje ----
+  // ---- Text selection and linking ----
   onMouseUp(): void {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || !this.docEl) return;
@@ -107,18 +107,18 @@ export class DocumentViewComponent implements OnInit {
     }
     const text = sel.toString().trim();
     if (!text) {
-      this.clearAnchor();
+      this.clearLink();
       return;
     }
     const start = this.textOffset(range.startContainer, range.startOffset);
     const end = this.textOffset(range.endContainer, range.endOffset);
     this.clearPendingHighlight();
-    this.pendingAnchor = { start, end, text };
-    this.wrapRange(start, end, 'pending-anchor');
+    this.pendingLink = { start, end, text };
+    this.wrapRange(start, end, 'pending-link');
     sel.removeAllRanges();
   }
 
-  /** Desplazamiento (en caracteres del texto renderizado) de un nodo+offset. */
+  /** Offset (in rendered-text characters) of a node+offset. */
   textOffset(node: Node, offset: number): number {
     const container = this.docEl.nativeElement;
     let total = 0;
@@ -133,14 +133,14 @@ export class DocumentViewComponent implements OnInit {
     return total;
   }
 
-  clearAnchor(): void {
-    this.pendingAnchor = null;
+  clearLink(): void {
+    this.pendingLink = null;
     this.clearPendingHighlight();
   }
 
   clearPendingHighlight(): void {
     if (!this.docEl) return;
-    this.docEl.nativeElement.querySelectorAll('mark.pending-anchor').forEach((el) => {
+    this.docEl.nativeElement.querySelectorAll('mark.pending-link').forEach((el) => {
       const parent = el.parentNode;
       if (!parent) return;
       while (el.firstChild) parent.insertBefore(el.firstChild, el);
@@ -148,19 +148,19 @@ export class DocumentViewComponent implements OnInit {
     });
   }
 
-  // ---- Comentarios ----
+  // ---- Comments ----
   submitComment(): void {
     if (!this.document || !this.newCommentBody.trim()) return;
-    const anchor = this.pendingAnchor;
+    const link = this.pendingLink;
     this.api
       .addComment(
         this.document.id,
         this.newCommentBody.trim(),
-        anchor ? { start: anchor.start, end: anchor.end, text: anchor.text } : undefined,
+        link ? { start: link.start, end: link.end, text: link.text } : undefined,
       )
       .subscribe(() => {
         this.newCommentBody = '';
-        this.pendingAnchor = null;
+        this.pendingLink = null;
         this.clearPendingHighlight();
         this.loadComments();
       });
@@ -196,11 +196,11 @@ export class DocumentViewComponent implements OnInit {
     return this.comments
       .filter((c) => c.parent_id === null)
       .sort((a, b) => {
-        if (a.anchor_start !== null && b.anchor_start !== null) {
-          return a.anchor_start - b.anchor_start;
+        if (a.link_start !== null && b.link_start !== null) {
+          return a.link_start - b.link_start;
         }
-        if (a.anchor_start !== null) return -1;
-        if (b.anchor_start !== null) return 1;
+        if (a.link_start !== null) return -1;
+        if (b.link_start !== null) return 1;
         return a.created_at.localeCompare(b.created_at);
       });
   }
@@ -209,17 +209,17 @@ export class DocumentViewComponent implements OnInit {
     return this.comments.filter((c) => c.parent_id === parentId);
   }
 
-  /** Número (1..N) que vincula un comentario anclado con su marca en el texto. */
-  anchorNumber(c: Comment): number {
-    const anchored = this.comments
-      .filter((x) => x.parent_id === null && x.anchor_start !== null)
-      .sort((a, b) => (a.anchor_start ?? 0) - (b.anchor_start ?? 0));
-    return anchored.findIndex((x) => x.id === c.id) + 1;
+  /** Number (1..N) that links a comment to its mark in the text. */
+  linkNumber(c: Comment): number {
+    const linked = this.comments
+      .filter((x) => x.parent_id === null && x.link_start !== null)
+      .sort((a, b) => (a.link_start ?? 0) - (b.link_start ?? 0));
+    return linked.findIndex((x) => x.id === c.id) + 1;
   }
 
-  scrollToAnchor(id: number): void {
+  scrollToLink(id: number): void {
     if (!this.docEl) return;
-    const marks = this.docEl.nativeElement.querySelectorAll(`mark[data-anchor="${id}"]`);
+    const marks = this.docEl.nativeElement.querySelectorAll(`mark[data-link="${id}"]`);
     if (marks.length) {
       (marks[0] as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'center' });
       marks.forEach((m) => m.classList.add('active'));
@@ -227,12 +227,12 @@ export class DocumentViewComponent implements OnInit {
     }
   }
 
-  /** Clic en el documento: si es sobre una marca/anclaje, resalta su comentario. */
+  /** Click on the document: if on a mark/link, highlights its comment. */
   onDocClick(event: Event): void {
     const target = event.target as HTMLElement;
-    const el = target.closest('mark[data-anchor]') || target.closest('sup[data-ref]');
+    const el = target.closest('mark[data-link]') || target.closest('sup[data-ref]');
     if (!el) return;
-    const id = el.getAttribute('data-anchor') || el.getAttribute('data-ref');
+    const id = el.getAttribute('data-link') || el.getAttribute('data-ref');
     if (id) this.highlightComment(Number(id));
   }
 
@@ -253,12 +253,12 @@ export class DocumentViewComponent implements OnInit {
     this.zoom = Math.max(0.7, +(this.zoom - 0.1).toFixed(1));
   }
 
-  // ---- Resaltado de anclajes ----
-  applyAnchors(): void {
+  // ---- Link highlighting ----
+  applyLinks(): void {
     if (!this.docEl) return;
     const container = this.docEl.nativeElement;
-    // Quitar resaltados y referencias previas.
-    container.querySelectorAll('mark[data-anchor], sup.anchor-ref').forEach((el) => {
+    // Remove previous highlights and references.
+    container.querySelectorAll('mark[data-link], sup.link-ref').forEach((el) => {
       if (el.tagName === 'SUP') {
         el.remove();
         return;
@@ -269,27 +269,27 @@ export class DocumentViewComponent implements OnInit {
       parent.removeChild(el);
     });
 
-    const anchored = this.comments
-      .filter((c) => c.anchor_start !== null && c.anchor_end !== null)
-      .sort((a, b) => (a.anchor_start ?? 0) - (b.anchor_start ?? 0));
+    const linked = this.comments
+      .filter((c) => c.link_start !== null && c.link_end !== null)
+      .sort((a, b) => (a.link_start ?? 0) - (b.link_start ?? 0));
 
-    // Envolver de mayor a menor offset para no descuadrar posiciones.
-    for (const c of [...anchored].reverse()) {
-      const marks = this.wrapRange(c.anchor_start ?? 0, c.anchor_end ?? 0, 'anchor-mark', {
-        'data-anchor': String(c.id),
+    // Wrap from highest to lowest offset so positions don't shift.
+    for (const c of [...linked].reverse()) {
+      const marks = this.wrapRange(c.link_start ?? 0, c.link_end ?? 0, 'link-mark', {
+        'data-link': String(c.id),
       });
       const last = marks[marks.length - 1];
       if (last) {
         const sup = document.createElement('sup');
-        sup.className = 'anchor-ref';
-        sup.textContent = String(this.anchorNumber(c));
+        sup.className = 'link-ref';
+        sup.textContent = String(this.linkNumber(c));
         sup.setAttribute('data-ref', String(c.id));
         last.after(sup);
       }
     }
   }
 
-  /** Envuelve [start, end) en <mark class=className>. Devuelve los marks creados. */
+  /** Wraps [start, end) in <mark class=className>. Returns the created marks. */
   wrapRange(start: number, end: number, className: string, attrs?: Record<string, string>): HTMLElement[] {
     const created: HTMLElement[] = [];
     if (start >= end || !this.docEl) return created;
@@ -314,7 +314,7 @@ export class DocumentViewComponent implements OnInit {
           range.surroundContents(mark);
           created.push(mark);
         } catch {
-          // Ignorar solapamientos poco frecuentes entre anclajes.
+          // Ignore rare overlaps between links.
         }
       }
       pos = nodeEnd;

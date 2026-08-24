@@ -1,4 +1,4 @@
-"""Gestión de grupos y sus miembros (solo administradores)."""
+"""Group and membership management (administrators only)."""
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -24,7 +24,7 @@ def create_group(
     _: models.User = Depends(require_admin),
 ):
     if db.query(models.Group).filter(models.Group.name == data.name).first() is not None:
-        raise HTTPException(status_code=400, detail="El grupo ya existe")
+        raise HTTPException(status_code=400, detail="Group already exists")
     group = models.Group(name=data.name, description=data.description)
     db.add(group)
     db.commit()
@@ -40,7 +40,7 @@ def delete_group(
 ):
     group = db.get(models.Group, group_id)
     if group is None:
-        raise HTTPException(status_code=404, detail="Grupo no encontrado")
+        raise HTTPException(status_code=404, detail="Group not found")
     db.delete(group)
     db.commit()
 
@@ -54,7 +54,7 @@ def set_members(
 ):
     group = db.get(models.Group, group_id)
     if group is None:
-        raise HTTPException(status_code=404, detail="Grupo no encontrado")
+        raise HTTPException(status_code=404, detail="Group not found")
     members = (
         db.query(models.User).filter(models.User.id.in_(data.member_ids)).all()
         if data.member_ids

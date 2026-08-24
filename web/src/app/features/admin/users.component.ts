@@ -10,12 +10,12 @@ import { User } from '../../core/models';
   imports: [CommonModule, FormsModule],
   template: `
     <div class="mx-auto" style="max-width: 52rem;">
-      <h2 class="h5 fw-semibold mb-3">Usuarios</h2>
+      <h2 class="h5 fw-semibold mb-3">Users</h2>
 
       <form (ngSubmit)="add()" class="card card-body p-3 mb-3" autocomplete="off">
         <div class="row g-2 align-items-end">
           <div class="col">
-            <label class="form-label small text-muted">Usuario</label>
+            <label class="form-label small text-muted">Username</label>
             <input
               [(ngModel)]="username"
               name="username"
@@ -33,14 +33,14 @@ import { User } from '../../core/models';
             />
           </div>
           <div class="col">
-            <label class="form-label small text-muted">Tipo</label>
+            <label class="form-label small text-muted">Type</label>
             <select [(ngModel)]="source" name="source" class="form-select form-select-sm">
               <option value="local">Local</option>
               <option value="ldap">LDAP</option>
             </select>
           </div>
           <div class="col" *ngIf="source === 'local'">
-            <label class="form-label small text-muted">Contraseña</label>
+            <label class="form-label small text-muted">Password</label>
             <input
               [(ngModel)]="password"
               name="password"
@@ -62,11 +62,11 @@ import { User } from '../../core/models';
             </div>
           </div>
           <div class="col-auto">
-            <button type="submit" class="btn btn-primary btn-sm">Añadir</button>
+            <button type="submit" class="btn btn-primary btn-sm">Add</button>
           </div>
         </div>
         <div class="form-text small" *ngIf="source === 'ldap'">
-          El usuario se validará contra LDAP. Solo los usuarios dados de alta podrán entrar.
+          The user will be validated against LDAP. Only registered users can sign in.
         </div>
       </form>
 
@@ -74,10 +74,10 @@ import { User } from '../../core/models';
         <table class="table table-sm align-middle mb-0">
           <thead>
             <tr class="text-muted small">
-              <th>Usuario</th>
+              <th>Username</th>
               <th>Email</th>
-              <th>Tipo</th>
-              <th>Rol</th>
+              <th>Type</th>
+              <th>Role</th>
               <th></th>
             </tr>
           </thead>
@@ -86,9 +86,9 @@ import { User } from '../../core/models';
               <td>{{ u.username }}</td>
               <td>{{ u.email }}</td>
               <td>{{ u.source === 'ldap' ? 'LDAP' : 'Local' }}</td>
-              <td>{{ u.is_admin ? 'Admin' : 'Usuario' }}</td>
+              <td>{{ u.is_admin ? 'Admin' : 'User' }}</td>
               <td class="text-end">
-                <button (click)="remove(u.id)" class="btn btn-link btn-sm text-danger p-0">Eliminar</button>
+                <button (click)="remove(u.id)" class="btn btn-link btn-sm text-danger p-0">Delete</button>
               </td>
             </tr>
           </tbody>

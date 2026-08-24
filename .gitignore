@@ -1,0 +1,11 @@
+# Python / server
+server/.venv/
+server/data/
+server/testdata/
+server/.env
+__pycache__/
+*.pyc
+
+# Node / web
+web/node_modules/
+web/dist/

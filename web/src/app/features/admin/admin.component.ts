@@ -41,10 +41,10 @@ type TabKey = 'users' | 'groups' | 'repos' | 'documents' | 'ldap';
 export class AdminComponent {
   tab: TabKey = 'users';
   tabs: { key: TabKey; label: string }[] = [
-    { key: 'users', label: 'Usuarios' },
-    { key: 'groups', label: 'Grupos' },
-    { key: 'repos', label: 'Repositorios' },
-    { key: 'documents', label: 'Documentos' },
+    { key: 'users', label: 'Users' },
+    { key: 'groups', label: 'Groups' },
+    { key: 'repos', label: 'Repositories' },
+    { key: 'documents', label: 'Documents' },
     { key: 'ldap', label: 'LDAP' },
   ];
 }

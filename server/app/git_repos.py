@@ -1,4 +1,4 @@
-"""Operaciones con repositorios Git (clonado/sincronización)."""
+"""Git repository operations (clone/sync)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import re
 from . import models
 from .config import settings
 
-# Sanitiza el nombre de un repo para usarlo como nombre de carpeta local.
+# Sanitizes a repo name for use as a local folder name.
 _INVALID = re.compile(r"[^A-Za-z0-9._-]+")
 
 
@@ -18,11 +18,11 @@ def _local_path(repo: models.Repo) -> str:
 
 
 def _auth_url(repo: models.Repo) -> str:
-    """Inyecta credenciales en la URL si se han indicado."""
+    """Injects credentials into the URL if they have been provided."""
     if not repo.credential:
         return repo.url
     if repo.username and "@" not in repo.url:
-        # Inserta usuario:token en la parte de host.
+        # Inserts user:token into the host part.
         marker = "://"
         idx = repo.url.index(marker) + len(marker)
         return repo.url[:idx] + f"{repo.username}:{repo.credential}@" + repo.url[idx:]
@@ -30,8 +30,8 @@ def _auth_url(repo: models.Repo) -> str:
 
 
 def sync_repo(repo: models.Repo) -> str:
-    """Clona (o hace pull) del repo y devuelve la ruta local de trabajo."""
-    import git  # importación diferida para no exigir GitPython en tests sin red
+    """Clones (or pulls) the repo and returns the local working path."""
+    import git  # deferred import so GitPython isn't required in offline tests
 
     path = _local_path(repo)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -47,10 +47,10 @@ def sync_repo(repo: models.Repo) -> str:
 
 
 def read_file_from_repo(repo: models.Repo, source_path: str) -> str:
-    """Devuelve el contenido de un archivo dentro del clon local del repo."""
+    """Returns the content of a file inside the repo's local clone."""
     path = sync_repo(repo)
     full = os.path.normpath(os.path.join(path, source_path))
     if not full.startswith(os.path.normpath(path)):
-        raise ValueError("source_path fuera del repositorio")
+        raise ValueError("source_path outside the repository")
     with open(full, encoding="utf-8") as fh:
         return fh.read()

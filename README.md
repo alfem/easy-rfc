@@ -1,29 +1,29 @@
 # easy-rfc
 
-Portal web para discutir y comentar documentación técnica en grupos de trabajo.
+Web portal for discussing and commenting on technical documentation in work groups.
 
-Consulta [`SPEC.md`](SPEC.md) para la especificación completa.
+See [`SPEC.md`](SPEC.md) for the full specification.
 
-## Estructura
+## Structure
 
 ```
-server/   → API Python (FastAPI + SQLite)
-web/      → frontend Angular + Bootstrap
+server/   → Python API (FastAPI + SQLite)
+web/      → Angular + Bootstrap frontend
 ```
 
-## Servidor
+## Server
 
 ```bash
 cd server
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env        # ajusta las credenciales si quieres
+cp .env.example .env        # adjust credentials if you want
 .venv/bin/uvicorn app.main:app --reload
 ```
 
-- Documentación interactiva (OpenAPI): http://127.0.0.1:8000/docs
+- Interactive documentation (OpenAPI): http://127.0.0.1:8000/docs
 - Health check: http://127.0.0.1:8000/health
-- El arranque crea el usuario administrador (por defecto `admin` / `admin`).
+- On startup it creates the administrator user (default `admin` / `admin`).
 
 ### Tests
 
@@ -37,19 +37,21 @@ cd server
 ```bash
 cd web
 npm install
-npm start                  # sirve en http://localhost:4200
+npm start                  # serves at http://localhost:4200
 ```
 
-La URL de la API está en `web/src/app/core/api.service.ts` (`API_URL`, por defecto `http://localhost:8000`).
+The API URL is in `web/src/app/core/api.service.ts` (`API_URL`, default `http://localhost:8000`).
 
-## Funcionalidades implementadas
+## Features
 
-- **Auth** local (JWT) con usuario administrador inicial.
-- **Documentos**: subida de `.md`, creación desde repositorio Git, listado y detalle.
-- **Comentarios**: generales, anclados a un fragmento de texto (selección en el documento) y respuestas encadenadas.
-- **Admin**: gestión de usuarios, grupos (con miembros), repositorios fuente y documentos (asignar a grupo + fecha límite, cerrar debate, eliminar).
-- **Vista de documento**: markdown renderizado, margen derecho de comentarios, texto zoomable.
+- **Auth**: local (JWT) with an initial administrator, plus **LDAP** configurable from the administration (real binding with `ldap3`; only pre-registered LDAP users can sign in).
+- **Documents**: `.md` upload, creation from a Git repository, list, detail and **download of the original `.md`**.
+- **PDF report** of the commented document, including the list of participants in the debate.
+- **Comments**: general, anchored to a text fragment (selection in the document) and threaded replies; bidirectional comment ↔ anchor highlighting.
+- **Admin**: user management, groups (with members), source repositories, documents (assign to group + deadline, close/reopen the debate, delete) and LDAP configuration.
+- **Document view**: rendered markdown, right-hand comments panel, zoomable text.
 
-## Pendiente
+## Pending
 
-- [ ] Autenticación LDAP (hay un stub en `server/app/ldap.py` y el modelo de datos preparado).
+- Git repository credentials are stored in the database in plain text (use a secret manager in production).
+- LDAP is validated only against the configuration; test it with a real LDAP server.

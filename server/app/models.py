@@ -1,4 +1,4 @@
-"""Modelos ORM de la aplicación."""
+"""Application ORM models."""
 
 from datetime import datetime, timezone
 
@@ -108,10 +108,10 @@ class Comment(Base):
     parent_id: Mapped[int | None] = mapped_column(
         ForeignKey("comments.id", ondelete="CASCADE"), nullable=True
     )
-    # Anclaje a un rango de caracteres del markdown fuente (NULL => comentario general)
-    anchor_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    anchor_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    anchor_text: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    # Link to a character range of the rendered text (NULL => general comment)
+    link_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    link_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    link_text: Mapped[str | None] = mapped_column(String(512), nullable=True)
     body: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 

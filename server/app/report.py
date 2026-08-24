@@ -1,4 +1,4 @@
-"""Generación del informe PDF de un documento comentado."""
+"""PDF report generation for a commented document."""
 
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ from . import models
 _FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 _FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
-# Símbolos comunes mapeados a equivalentes latin-1/ASCII; el resto de caracteres
-# fuera de latin-1 (emojis, etc.) se eliminan para que la fuente Courier de los
-# bloques de código pueda renderizarlos.
+# Common symbols mapped to latin-1/ASCII equivalents; any other character
+# outside latin-1 (emojis, etc.) is stripped so the Courier font used in code
+# blocks can render them.
 _SYMBOL_MAP = {
     "—": "-",  # em dash
     "–": "-",  # en dash
@@ -65,7 +65,7 @@ class ReportPDF(FPDF):
     def footer(self) -> None:
         self.set_y(-15)
         self.set_font(self.family, "", 8)
-        self.cell(0, 10, f"Página {self.page_no()}", align="C")
+        self.cell(0, 10, f"Page {self.page_no()}", align="C")
 
 
 def _section_title(pdf: FPDF, text: str) -> None:
@@ -92,21 +92,21 @@ def generate_report(
     pdf.add_page()
     family = pdf.family
 
-    # Metadatos
+    # Metadata
     pdf.set_font(family, "", 9)
-    _line(pdf, f"Generado: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}")
+    _line(pdf, f"Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}")
     if document.deadline:
-        _line(pdf, f"Cierre del debate: {document.deadline.strftime('%Y-%m-%d')}")
+        _line(pdf, f"Debate deadline: {document.deadline.strftime('%Y-%m-%d')}")
 
-    # Documento
-    _section_title(pdf, "Documento")
+    # Document
+    _section_title(pdf, "Document")
     html = md.markdown(_sanitize(document.content), extensions=["tables", "fenced_code"])
     pdf.set_font(family, "", 10)
     pdf.write_html(html)
 
     if include_comments:
-        # Participantes
-        _section_title(pdf, "Participantes")
+        # Participants
+        _section_title(pdf, "Participants")
         authors = sorted(
             {_sanitize(c.author.username if c.author else f"#{c.author_id}") for c in comments},
             key=str.lower,
@@ -116,20 +116,20 @@ def generate_report(
             for name in authors:
                 _line(pdf, f"• {name}")
         else:
-            _line(pdf, "Sin participantes.")
+            _line(pdf, "No participants.")
 
-        # Comentarios
-        _section_title(pdf, "Comentarios")
+        # Comments
+        _section_title(pdf, "Comments")
         if not comments:
             pdf.set_font(family, "", 10)
-            _line(pdf, "Sin comentarios.")
+            _line(pdf, "No comments.")
         else:
             top_level = [c for c in comments if c.parent_id is None]
             for c in top_level:
                 author = _sanitize(c.author.username if c.author else f"#{c.author_id}")
-                anchor = f" - anclado a: «{_sanitize(c.anchor_text)}»" if c.anchor_text else ""
+                link = f" - linked to: «{_sanitize(c.link_text)}»" if c.link_text else ""
                 pdf.set_font(family, "B", 10)
-                _para(pdf, f"{author}{anchor}:")
+                _para(pdf, f"{author}{link}:")
                 pdf.set_font(family, "", 10)
                 _para(pdf, _sanitize(c.body))
                 for r in [x for x in comments if x.parent_id == c.id]:

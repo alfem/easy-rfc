@@ -1,4 +1,4 @@
-"""Configuración LDAP (solo administradores)."""
+"""LDAP configuration (administrators only)."""
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
@@ -15,7 +15,7 @@ def _save(db: Session, data: dict) -> None:
         if not isinstance(key, str) or not key.startswith("ldap."):
             continue
         if key == "ldap.bind_password" and value == "":
-            continue  # dejar en blanco = no cambiar
+            continue  # leave blank = don't change
         row = db.get(models.Setting, key)
         if row is None:
             db.add(models.Setting(key=key, value=str(value)))
@@ -25,7 +25,7 @@ def _save(db: Session, data: dict) -> None:
 
 
 def _public_settings(settings: dict[str, str]) -> dict[str, str]:
-    # No devolver la contraseña de bind.
+    # Don't return the bind password.
     settings = dict(settings)
     settings["ldap.bind_password"] = ""
     return settings

@@ -1,4 +1,4 @@
-"""Documentos: subida, listado, detalle, asignación y cierre."""
+"""Documents: upload, list, detail, assignment and closing."""
 
 import os
 import re
@@ -39,17 +39,17 @@ def get_document(
 ):
     document = db.get(models.Document, document_id)
     if document is None:
-        raise HTTPException(status_code=404, detail="Documento no encontrado")
+        raise HTTPException(status_code=404, detail="Document not found")
     if not document_accessible(user, document, db):
-        raise HTTPException(status_code=403, detail="No tienes acceso a este documento")
+        raise HTTPException(status_code=403, detail="You do not have access to this document")
     return document
 
 
 def _download_filename(document: models.Document, ext: str) -> str:
-    base = document.title or f"documento-{document.id}"
-    # Normalizar acentos para un nombre de fichero ASCII seguro.
+    base = document.title or f"document-{document.id}"
+    # Normalize accents for an ASCII-safe filename.
     base = unicodedata.normalize("NFKD", base).encode("ascii", "ignore").decode()
-    safe = re.sub(r"[^\w.\- ]+", "_", base).strip() or f"documento-{document.id}"
+    safe = re.sub(r"[^\w.\- ]+", "_", base).strip() or f"document-{document.id}"
     stem, existing = os.path.splitext(safe)
     if existing and existing.lower() in (".md", ".markdown", ".txt", ".pdf"):
         safe = stem
@@ -64,9 +64,9 @@ def download_document(
 ):
     document = db.get(models.Document, document_id)
     if document is None:
-        raise HTTPException(status_code=404, detail="Documento no encontrado")
+        raise HTTPException(status_code=404, detail="Document not found")
     if not document_accessible(user, document, db):
-        raise HTTPException(status_code=403, detail="No tienes acceso a este documento")
+        raise HTTPException(status_code=403, detail="You do not have access to this document")
     return Response(
         content=document.content,
         media_type="text/markdown",
@@ -85,9 +85,9 @@ def document_report(
 ):
     document = db.get(models.Document, document_id)
     if document is None:
-        raise HTTPException(status_code=404, detail="Documento no encontrado")
+        raise HTTPException(status_code=404, detail="Document not found")
     if not document_accessible(user, document, db):
-        raise HTTPException(status_code=403, detail="No tienes acceso a este documento")
+        raise HTTPException(status_code=403, detail="You do not have access to this document")
     comments = (
         db.query(models.Comment)
         .filter(models.Comment.document_id == document_id)
@@ -97,7 +97,7 @@ def document_report(
     try:
         pdf_bytes = generate_report(document, comments, include_comments)
     except Exception:
-        raise HTTPException(status_code=500, detail="Error al generar el informe PDF")
+        raise HTTPException(status_code=500, detail="Error generating the PDF report")
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
@@ -116,7 +116,7 @@ def upload_document(
 ):
     content = file.file.read().decode("utf-8")
     document = models.Document(
-        title=title or file.filename or "Sin título",
+        title=title or file.filename or "Untitled",
         content=content,
         source_type="upload",
     )
@@ -134,11 +134,11 @@ def create_from_repo(
 ):
     repo = db.get(models.Repo, data.repo_id)
     if repo is None:
-        raise HTTPException(status_code=404, detail="Repositorio no encontrado")
+        raise HTTPException(status_code=404, detail="Repository not found")
     try:
         content = read_file_from_repo(repo, data.source_path)
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=400, detail=f"Error al leer del repo: {exc}")
+        raise HTTPException(status_code=400, detail=f"Error reading from repository: {exc}")
     document = models.Document(
         title=data.title or os.path.basename(data.source_path),
         content=content,
@@ -160,7 +160,7 @@ def delete_document(
 ):
     document = db.get(models.Document, document_id)
     if document is None:
-        raise HTTPException(status_code=404, detail="Documento no encontrado")
+        raise HTTPException(status_code=404, detail="Document not found")
     db.delete(document)
     db.commit()
 
@@ -174,9 +174,9 @@ def assign_document(
 ):
     document = db.get(models.Document, document_id)
     if document is None:
-        raise HTTPException(status_code=404, detail="Documento no encontrado")
+        raise HTTPException(status_code=404, detail="Document not found")
     if data.group_id is not None and db.get(models.Group, data.group_id) is None:
-        raise HTTPException(status_code=404, detail="Grupo no encontrado")
+        raise HTTPException(status_code=404, detail="Group not found")
     document.group_id = data.group_id
     document.deadline = data.deadline
     db.commit()
@@ -192,7 +192,7 @@ def close_document(
 ):
     document = db.get(models.Document, document_id)
     if document is None:
-        raise HTTPException(status_code=404, detail="Documento no encontrado")
+        raise HTTPException(status_code=404, detail="Document not found")
     document.debate_closed = True
     db.commit()
     db.refresh(document)
@@ -207,7 +207,7 @@ def reopen_document(
 ):
     document = db.get(models.Document, document_id)
     if document is None:
-        raise HTTPException(status_code=404, detail="Documento no encontrado")
+        raise HTTPException(status_code=404, detail="Document not found")
     document.debate_closed = False
     db.commit()
     db.refresh(document)

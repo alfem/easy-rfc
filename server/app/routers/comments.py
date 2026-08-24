@@ -1,4 +1,4 @@
-"""Comentarios anclados, generales y respuestas encadenadas."""
+"""Linked, general and threaded comments."""
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -18,9 +18,9 @@ def to_comment_out(c: models.Comment) -> schemas.CommentOut:
         author_id=c.author_id,
         author_username=c.author.username if c.author else "",
         parent_id=c.parent_id,
-        anchor_start=c.anchor_start,
-        anchor_end=c.anchor_end,
-        anchor_text=c.anchor_text,
+        link_start=c.link_start,
+        link_end=c.link_end,
+        link_text=c.link_text,
         body=c.body,
         created_at=c.created_at,
     )
@@ -34,9 +34,9 @@ def list_comments(
 ):
     document = db.get(models.Document, document_id)
     if document is None:
-        raise HTTPException(status_code=404, detail="Documento no encontrado")
+        raise HTTPException(status_code=404, detail="Document not found")
     if not document_accessible(user, document, db):
-        raise HTTPException(status_code=403, detail="No tienes acceso a este documento")
+        raise HTTPException(status_code=403, detail="You do not have access to this document")
     comments = (
         db.query(models.Comment)
         .filter(models.Comment.document_id == document_id)
@@ -59,18 +59,18 @@ def create_comment(
 ):
     document = db.get(models.Document, document_id)
     if document is None:
-        raise HTTPException(status_code=404, detail="Documento no encontrado")
+        raise HTTPException(status_code=404, detail="Document not found")
     if not document_accessible(user, document, db):
-        raise HTTPException(status_code=403, detail="No tienes acceso a este documento")
+        raise HTTPException(status_code=403, detail="You do not have access to this document")
     if document.debate_closed:
-        raise HTTPException(status_code=400, detail="El debate está cerrado")
+        raise HTTPException(status_code=400, detail="The debate is closed")
 
     comment = models.Comment(
         document_id=document_id,
         author_id=user.id,
-        anchor_start=data.anchor_start,
-        anchor_end=data.anchor_end,
-        anchor_text=data.anchor_text,
+        link_start=data.link_start,
+        link_end=data.link_end,
+        link_text=data.link_text,
         body=data.body,
     )
     db.add(comment)
@@ -88,12 +88,12 @@ def reply(
 ):
     parent = db.get(models.Comment, comment_id)
     if parent is None:
-        raise HTTPException(status_code=404, detail="Comentario no encontrado")
+        raise HTTPException(status_code=404, detail="Comment not found")
     document = db.get(models.Document, parent.document_id)
     if document is None or not document_accessible(user, document, db):
-        raise HTTPException(status_code=403, detail="No tienes acceso a este documento")
+        raise HTTPException(status_code=403, detail="You do not have access to this document")
     if document.debate_closed:
-        raise HTTPException(status_code=400, detail="El debate está cerrado")
+        raise HTTPException(status_code=400, detail="The debate is closed")
 
     reply_comment = models.Comment(
         document_id=parent.document_id,
@@ -115,8 +115,8 @@ def delete_comment(
 ):
     comment = db.get(models.Comment, comment_id)
     if comment is None:
-        raise HTTPException(status_code=404, detail="Comentario no encontrado")
+        raise HTTPException(status_code=404, detail="Comment not found")
     if comment.author_id != user.id and not user.is_admin:
-        raise HTTPException(status_code=403, detail="No puedes eliminar este comentario")
+        raise HTTPException(status_code=403, detail="You cannot delete this comment")
     db.delete(comment)
     db.commit()

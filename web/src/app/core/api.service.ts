@@ -13,7 +13,7 @@ export class ApiService {
     return this.http.get<User>(`${API_URL}/auth/me`);
   }
 
-  // Documentos
+  // Documents
   listDocuments(): Observable<DocumentSummary[]> {
     return this.http.get<DocumentSummary[]>(`${API_URL}/documents`);
   }
@@ -67,17 +67,17 @@ export class ApiService {
     return this.http.delete<void>(`${API_URL}/documents/${id}`);
   }
 
-  // Comentarios
+  // Comments
   listComments(docId: number): Observable<Comment[]> {
     return this.http.get<Comment[]>(`${API_URL}/documents/${docId}/comments`);
   }
 
-  addComment(docId: number, body: string, anchor?: { start: number; end: number; text: string }): Observable<Comment> {
+  addComment(docId: number, body: string, link?: { start: number; end: number; text: string }): Observable<Comment> {
     return this.http.post<Comment>(`${API_URL}/documents/${docId}/comments`, {
       body,
-      anchor_start: anchor?.start ?? null,
-      anchor_end: anchor?.end ?? null,
-      anchor_text: anchor?.text ?? null,
+      link_start: link?.start ?? null,
+      link_end: link?.end ?? null,
+      link_text: link?.text ?? null,
     });
   }
 
@@ -89,7 +89,7 @@ export class ApiService {
     return this.http.delete<void>(`${API_URL}/comments/${commentId}`);
   }
 
-  // Usuarios (admin)
+  // Users (admin)
   listUsers(): Observable<User[]> {
     return this.http.get<User[]>(`${API_URL}/users`);
   }
@@ -102,7 +102,7 @@ export class ApiService {
     return this.http.delete<void>(`${API_URL}/users/${id}`);
   }
 
-  // Grupos (admin)
+  // Groups (admin)
   listGroups(): Observable<Group[]> {
     return this.http.get<Group[]>(`${API_URL}/groups`);
   }

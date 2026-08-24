@@ -1,16 +1,16 @@
 <div class="d-flex flex-column h-100">
-  <!-- Barra superior -->
+  <!-- Top bar -->
   <div class="d-flex align-items-center justify-content-between border-bottom px-3 py-2 bg-white">
     <div class="min-w-0">
       <h1 class="h6 fw-bold mb-0 text-truncate">{{ document?.title }}</h1>
       <div class="small text-muted" *ngIf="document">
-        <span *ngIf="document.deadline">Cierre: {{ document.deadline | date: 'shortDate' }}</span>
-        <span *ngIf="document.debate_closed" class="ms-2 text-danger fw-semibold">· Debate cerrado</span>
+        <span *ngIf="document.deadline">Deadline: {{ document.deadline | date: 'shortDate' }}</span>
+        <span *ngIf="document.debate_closed" class="ms-2 text-danger fw-semibold">· Debate closed</span>
       </div>
     </div>
     <div class="d-flex align-items-center gap-2 flex-shrink-0">
-      <button (click)="download()" class="btn btn-sm btn-outline-secondary">Descargar .md</button>
-      <button (click)="openReportModal()" class="btn btn-sm btn-outline-secondary">Informe PDF</button>
+      <button (click)="download()" class="btn btn-sm btn-outline-secondary">Download .md</button>
+      <button (click)="openReportModal()" class="btn btn-sm btn-outline-secondary">PDF report</button>
       <button (click)="zoomOut()" class="btn btn-sm btn-outline-secondary">−</button>
       <span class="small text-muted" style="min-width: 2.5rem; text-align: center;">
         {{ (zoom * 100) | number: '1.0-0' }}%
@@ -19,12 +19,12 @@
     </div>
   </div>
 
-  <!-- Contenido -->
+  <!-- Content -->
   <div class="flex-grow-1 d-flex overflow-hidden">
-    <!-- Documento -->
+    <!-- Document -->
     <div class="flex-grow-1 overflow-auto p-4 bg-light">
-      <div *ngIf="loading" class="text-muted small">Cargando documento...</div>
-      <div *ngIf="!loading && !document" class="text-danger small">No se pudo cargar el documento.</div>
+      <div *ngIf="loading" class="text-muted small">Loading document...</div>
+      <div *ngIf="!loading && !document" class="text-danger small">Could not load the document.</div>
       <div *ngIf="document" class="doc-wrap bg-white rounded shadow-sm p-4">
         <div
           #docEl
@@ -37,56 +37,56 @@
       </div>
     </div>
 
-    <!-- Margen de comentarios -->
+    <!-- Comments panel -->
     <div class="comment-pane border-start bg-white d-flex flex-column overflow-hidden">
       <div class="p-3 border-bottom">
-        <h2 class="h6 fw-semibold mb-2">Comentarios</h2>
-        <div *ngIf="pendingAnchor" class="small bg-warning-subtle border border-warning rounded p-2 mb-2">
-          <span class="fw-medium">Anclado a:</span> «{{ pendingAnchor.text }}»
-          <button (click)="clearAnchor()" class="btn btn-link btn-sm p-0 float-end text-danger">✕</button>
+        <h2 class="h6 fw-semibold mb-2">Comments</h2>
+        <div *ngIf="pendingLink" class="small bg-warning-subtle border border-warning rounded p-2 mb-2">
+          <span class="fw-medium">Linked to:</span> «{{ pendingLink.text }}»
+          <button (click)="clearLink()" class="btn btn-link btn-sm p-0 float-end text-danger">✕</button>
         </div>
         <textarea
           [(ngModel)]="newCommentBody"
           rows="2"
           class="form-control form-control-sm"
-          placeholder="Escribe un comentario..."
+          placeholder="Write a comment..."
         ></textarea>
         <button
           (click)="submitComment()"
           [disabled]="document?.debate_closed"
           class="btn btn-primary btn-sm w-100 mt-2"
         >
-          Añadir
+          Add
         </button>
-        <p class="text-muted small mt-1 mb-0">Selecciona texto en el documento para anclar tu comentario.</p>
+        <p class="text-muted small mt-1 mb-0">Select text in the document to link your comment.</p>
       </div>
 
       <div class="flex-grow-1 overflow-auto p-3">
         <div *ngFor="let c of topLevelComments()" id="comment-{{ c.id }}" class="card mb-2">
-          <div class="card-body p-2" (click)="scrollToAnchor(c.id)" [class.cursor-pointer]="!!c.anchor_text">
+          <div class="card-body p-2" (click)="scrollToLink(c.id)" [class.cursor-pointer]="!!c.link_text">
             <div class="d-flex justify-content-between align-items-start">
               <div class="small text-muted">
                 <span class="fw-medium text-dark">{{ c.author_username }}</span>
                 · {{ c.created_at | date: 'short' }}
               </div>
-              <span *ngIf="c.anchor_text" class="badge text-bg-info">#{{ anchorNumber(c) }}</span>
+              <span *ngIf="c.link_text" class="badge text-bg-info">#{{ linkNumber(c) }}</span>
             </div>
-            <div *ngIf="c.anchor_text" class="small text-primary my-1">
-              🔗 Anclado a: «{{ c.anchor_text }}»
+            <div *ngIf="c.link_text" class="small text-primary my-1">
+              🔗 Linked to: «{{ c.link_text }}»
             </div>
             <p class="mb-1" style="white-space: pre-wrap;">{{ c.body }}</p>
             <div class="d-flex gap-3" (click)="$event.stopPropagation()">
-              <button (click)="startReply(c.id)" class="btn btn-link btn-sm p-0">Responder</button>
+              <button (click)="startReply(c.id)" class="btn btn-link btn-sm p-0">Reply</button>
               <button *ngIf="canDelete(c)" (click)="deleteComment(c.id)" class="btn btn-link btn-sm p-0 text-danger">
-                Eliminar
+                Delete
               </button>
             </div>
 
             <div *ngIf="replyingTo === c.id" class="mt-2" (click)="$event.stopPropagation()">
-              <textarea [(ngModel)]="replyBody" rows="2" class="form-control form-control-sm" placeholder="Respuesta..."></textarea>
+              <textarea [(ngModel)]="replyBody" rows="2" class="form-control form-control-sm" placeholder="Reply..."></textarea>
               <div class="mt-1 d-flex gap-2">
-                <button (click)="submitReply(c.id)" class="btn btn-primary btn-sm">Enviar</button>
-                <button (click)="cancelReply()" class="btn btn-secondary btn-sm">Cancelar</button>
+                <button (click)="submitReply(c.id)" class="btn btn-primary btn-sm">Send</button>
+                <button (click)="cancelReply()" class="btn btn-secondary btn-sm">Cancel</button>
               </div>
             </div>
 
@@ -100,24 +100,24 @@
           </div>
         </div>
 
-        <div *ngIf="comments.length === 0 && !loading" class="text-muted small">Sin comentarios todavía.</div>
+        <div *ngIf="comments.length === 0 && !loading" class="text-muted small">No comments yet.</div>
       </div>
     </div>
   </div>
 
-  <!-- Modal: generar informe -->
+  <!-- Report modal -->
   <div *ngIf="showReportModal" class="modal d-block" tabindex="-1" style="background: rgba(0, 0, 0, 0.5);">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title">Generar informe PDF</h5>
-          <button type="button" class="btn-close" (click)="showReportModal = false" aria-label="Cerrar"></button>
+          <h5 class="modal-title">Generate PDF report</h5>
+          <button type="button" class="btn-close" (click)="showReportModal = false" aria-label="Close"></button>
         </div>
-        <div class="modal-body">¿Quieres incluir los comentarios en el informe?</div>
+        <div class="modal-body">Do you want to include the comments in the report?</div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary btn-sm" (click)="showReportModal = false">Cancelar</button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="downloadReport(false)">Solo documento</button>
-          <button type="button" class="btn btn-primary btn-sm" (click)="downloadReport(true)">Con comentarios</button>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="showReportModal = false">Cancel</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="downloadReport(false)">Document only</button>
+          <button type="button" class="btn btn-primary btn-sm" (click)="downloadReport(true)">With comments</button>
         </div>
       </div>
     </div>

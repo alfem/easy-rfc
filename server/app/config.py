@@ -1,4 +1,4 @@
-"""Configuración de la aplicación leída desde variables de entorno / .env."""
+"""Application settings read from environment variables / .env."""
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -15,10 +15,10 @@ class Settings(BaseSettings):
     secret_key: str = "change-me-in-production"
     access_token_expire_minutes: int = 60 * 24  # 24h
 
-    # Orígenes permitidos para CORS (JSON en variable de entorno, p.ej. ["http://localhost:4200"])
+    # Allowed CORS origins (JSON in env var, e.g. ["http://localhost:4200"])
     cors_origins: list[str] = ["http://localhost:4200"]
 
-    # Usuario administrador creado en el arranque si no existe
+    # Administrator user created on startup if it does not exist
     admin_username: str = "admin"
     admin_email: str = "admin@example.com"
     admin_password: str = "admin"
