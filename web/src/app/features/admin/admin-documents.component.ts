@@ -9,7 +9,7 @@ import { DocumentSummary, Group, Repo } from '../../core/models';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="mx-auto" style="max-width: 62rem;">
+    <div class="mx-auto" style="max-width: 74rem;">
       <h2 class="h5 fw-semibold mb-3">Documentos</h2>
 
       <form (ngSubmit)="upload()" class="card card-body p-3 mb-3">
@@ -40,11 +40,10 @@ import { DocumentSummary, Group, Repo } from '../../core/models';
         <table class="table table-sm align-middle mb-0">
           <thead>
             <tr class="text-muted small">
-              <th>Título</th>
-              <th>Grupo</th>
-              <th>Cierre</th>
-              <th>Asignar</th>
-              <th></th>
+              <th style="min-width: 14rem;">Título</th>
+              <th style="min-width: 11rem;">Grupo</th>
+              <th style="min-width: 14rem;">Cierre</th>
+              <th class="text-end">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -53,25 +52,24 @@ import { DocumentSummary, Group, Repo } from '../../core/models';
                 <div>{{ d.title }}</div>
                 <div class="text-muted small">{{ d.source_type }}</div>
               </td>
-              <td>{{ groupName(d.group_id) }}</td>
               <td>
-                <div>{{ d.deadline ? (d.deadline | date: 'short') : '—' }}</div>
-                <span *ngIf="d.debate_closed" class="badge text-bg-danger">Cerrado</span>
+                <select [ngModel]="assignGroup[d.id]" (ngModelChange)="assignGroup[d.id] = $event; onChange(d.id)" class="form-select form-select-sm">
+                  <option value="">Sin grupo</option>
+                  <option *ngFor="let g of groups" [value]="g.id">{{ g.name }}</option>
+                </select>
               </td>
               <td>
-                <div class="d-flex gap-1 align-items-center">
-                  <select [(ngModel)]="assignGroup[d.id]" class="form-select form-select-sm">
-                    <option value="">Sin grupo</option>
-                    <option *ngFor="let g of groups" [value]="g.id">{{ g.name }}</option>
-                  </select>
-                  <input [(ngModel)]="assignDeadline[d.id]" type="datetime-local" class="form-control form-control-sm" />
-                  <button (click)="assign(d.id)" class="btn btn-outline-secondary btn-sm">Asignar</button>
-                </div>
+                <input [ngModel]="assignDeadline[d.id]" (ngModelChange)="assignDeadline[d.id] = $event; onChange(d.id)" type="date" class="form-control form-control-sm" />
               </td>
               <td class="text-end text-nowrap">
-                <button *ngIf="!d.debate_closed" (click)="close(d.id)" class="btn btn-link btn-sm text-primary p-0 me-2">Cerrar</button>
-                <button (click)="remove(d.id)" class="btn btn-link btn-sm text-danger p-0">Eliminar</button>
+                <button *ngIf="isDirty(d.id)" (click)="save(d.id)" class="btn btn-sm btn-primary me-1">Guardar cambios</button>
+                <button *ngIf="!d.debate_closed" (click)="close(d.id)" class="btn btn-sm btn-outline-secondary me-1">Cerrar</button>
+                <button *ngIf="d.debate_closed" (click)="reopen(d.id)" class="btn btn-sm btn-outline-success me-1">Reabrir</button>
+                <button (click)="remove(d.id)" class="btn btn-sm btn-outline-danger">Eliminar</button>
               </td>
+            </tr>
+            <tr *ngIf="documents.length === 0">
+              <td colspan="4" class="text-muted small">No hay documentos.</td>
             </tr>
           </tbody>
         </table>
@@ -93,6 +91,7 @@ export class AdminDocumentsComponent implements OnInit {
 
   assignGroup: { [id: number]: string } = {};
   assignDeadline: { [id: number]: string } = {};
+  dirty = new Set<number>();
 
   constructor(private api: ApiService) {}
 
@@ -103,7 +102,39 @@ export class AdminDocumentsComponent implements OnInit {
   }
 
   loadDocs(): void {
-    this.api.listDocuments().subscribe((d) => (this.documents = d));
+    this.api.listDocuments().subscribe((docs) => {
+      this.documents = docs;
+      for (const d of docs) {
+        this.assignGroup[d.id] = d.group_id === null ? '' : String(d.group_id);
+        this.assignDeadline[d.id] = this.toLocalInput(d.deadline);
+      }
+      this.dirty = new Set();
+    });
+  }
+
+  /** Convierte la fecha ISO del backend al formato del input date (YYYY-MM-DD). */
+  private toLocalInput(iso: string | null): string {
+    if (!iso) return '';
+    return iso.slice(0, 10);
+  }
+
+  onChange(id: number): void {
+    this.dirty.add(id);
+  }
+
+  isDirty(id: number): boolean {
+    return this.dirty.has(id);
+  }
+
+  save(id: number): void {
+    const g = this.assignGroup[id];
+    const groupId = g ? Number(g) : null;
+    // Se envía la fecha a medianoche (el backend guarda un datetime).
+    const deadline = this.assignDeadline[id] ? this.assignDeadline[id] + 'T00:00' : null;
+    this.api.assignDocument(id, groupId, deadline).subscribe({
+      next: () => this.loadDocs(),
+      error: (err) => console.error('Error al guardar', err),
+    });
   }
 
   onFileChange(event: Event): void {
@@ -131,25 +162,16 @@ export class AdminDocumentsComponent implements OnInit {
       });
   }
 
-  assign(id: number): void {
-    const g = this.assignGroup[id];
-    const groupId = g ? Number(g) : null;
-    const d = this.assignDeadline[id];
-    const deadline = d ? new Date(d).toISOString() : null;
-    this.api.assignDocument(id, groupId, deadline).subscribe(() => this.loadDocs());
-  }
-
   close(id: number): void {
     this.api.closeDocument(id).subscribe(() => this.loadDocs());
   }
 
-  remove(id: number): void {
-    this.api.deleteDocument(id).subscribe(() => this.loadDocs());
+  reopen(id: number): void {
+    this.api.reopenDocument(id).subscribe(() => this.loadDocs());
   }
 
-  groupName(id: number | null): string {
-    if (id === null) return '—';
-    const g = this.groups.find((x) => x.id === id);
-    return g ? g.name : String(id);
+  remove(id: number): void {
+    if (!confirm('¿Seguro que quieres eliminar este documento?')) return;
+    this.api.deleteDocument(id).subscribe(() => this.loadDocs());
   }
 }

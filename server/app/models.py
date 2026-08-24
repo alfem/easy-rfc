@@ -123,3 +123,10 @@ class Comment(Base):
     replies: Mapped[list["Comment"]] = relationship(
         back_populates="parent", cascade="all, delete-orphan"
     )
+
+
+class Setting(Base):
+    __tablename__ = "settings"
+
+    key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")

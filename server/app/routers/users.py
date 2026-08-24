@@ -28,12 +28,19 @@ def create_user(
         is not None
     ):
         raise HTTPException(status_code=400, detail="El usuario ya existe")
+
+    source = data.source if data.source in ("local", "ldap") else "local"
+    if source == "local" and not data.password:
+        raise HTTPException(
+            status_code=400, detail="La contraseña es obligatoria para usuarios locales"
+        )
+
     user = models.User(
         username=data.username,
         email=data.email,
-        password_hash=hash_password(data.password),
+        password_hash=hash_password(data.password) if source == "local" else "",
         is_admin=data.is_admin,
-        source="local",
+        source=source,
     )
     db.add(user)
     db.commit()

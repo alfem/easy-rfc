@@ -1,8 +1,11 @@
 """Documentos: subida, listado, detalle, asignación y cierre."""
 
 import os
+import re
+import unicodedata
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
@@ -10,6 +13,7 @@ from ..access import document_accessible
 from ..auth import get_current_user, require_admin
 from ..db import get_db
 from ..git_repos import read_file_from_repo
+from ..report import generate_report
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -21,13 +25,9 @@ def list_documents(
     q = db.query(models.Document)
     if not user.is_admin:
         member_group_ids = [g.id for g in user.groups]
-        if member_group_ids:
-            q = q.filter(
-                (models.Document.group_id.is_(None))
-                | (models.Document.group_id.in_(member_group_ids))
-            )
-        else:
-            q = q.filter(models.Document.group_id.is_(None))
+        if not member_group_ids:
+            return []
+        q = q.filter(models.Document.group_id.in_(member_group_ids))
     return q.order_by(models.Document.created_at.desc()).all()
 
 
@@ -43,6 +43,68 @@ def get_document(
     if not document_accessible(user, document, db):
         raise HTTPException(status_code=403, detail="No tienes acceso a este documento")
     return document
+
+
+def _download_filename(document: models.Document, ext: str) -> str:
+    base = document.title or f"documento-{document.id}"
+    # Normalizar acentos para un nombre de fichero ASCII seguro.
+    base = unicodedata.normalize("NFKD", base).encode("ascii", "ignore").decode()
+    safe = re.sub(r"[^\w.\- ]+", "_", base).strip() or f"documento-{document.id}"
+    stem, existing = os.path.splitext(safe)
+    if existing and existing.lower() in (".md", ".markdown", ".txt", ".pdf"):
+        safe = stem
+    return safe + ext
+
+
+@router.get("/{document_id}/download")
+def download_document(
+    document_id: int,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    document = db.get(models.Document, document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Documento no encontrado")
+    if not document_accessible(user, document, db):
+        raise HTTPException(status_code=403, detail="No tienes acceso a este documento")
+    return Response(
+        content=document.content,
+        media_type="text/markdown",
+        headers={
+            "Content-Disposition": f'attachment; filename="{_download_filename(document, ".md")}"'
+        },
+    )
+
+
+@router.get("/{document_id}/report")
+def document_report(
+    document_id: int,
+    include_comments: bool = True,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    document = db.get(models.Document, document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Documento no encontrado")
+    if not document_accessible(user, document, db):
+        raise HTTPException(status_code=403, detail="No tienes acceso a este documento")
+    comments = (
+        db.query(models.Comment)
+        .filter(models.Comment.document_id == document_id)
+        .order_by(models.Comment.created_at)
+        .all()
+    )
+    try:
+        pdf_bytes = generate_report(document, comments, include_comments)
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error al generar el informe PDF")
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{_download_filename(document, ".pdf")}"'
+        },
+    )
 
 
 @router.post("/upload", response_model=schemas.DocumentDetail, status_code=201)
@@ -132,6 +194,21 @@ def close_document(
     if document is None:
         raise HTTPException(status_code=404, detail="Documento no encontrado")
     document.debate_closed = True
+    db.commit()
+    db.refresh(document)
+    return document
+
+
+@router.post("/{document_id}/reopen", response_model=schemas.DocumentDetail)
+def reopen_document(
+    document_id: int,
+    db: Session = Depends(get_db),
+    _: models.User = Depends(require_admin),
+):
+    document = db.get(models.Document, document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Documento no encontrado")
+    document.debate_closed = False
     db.commit()
     db.refresh(document)
     return document

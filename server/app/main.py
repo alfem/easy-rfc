@@ -1,12 +1,19 @@
 """Punto de entrada de la aplicación FastAPI."""
 
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(levelname)s %(name)s: %(message)s",
+)
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import models  # noqa: F401  (registra los modelos en Base.metadata)
 from .config import settings
 from .db import Base, engine
-from .routers import auth, comments, documents, groups, repos, users
+from .routers import auth, comments, documents, groups, ldap, repos, users
 from .seed import seed_admin
 
 Base.metadata.create_all(bind=engine)
@@ -31,6 +38,7 @@ def health():
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(groups.router)
+app.include_router(ldap.router)
 app.include_router(repos.router)
 app.include_router(documents.router)
 app.include_router(comments.router)

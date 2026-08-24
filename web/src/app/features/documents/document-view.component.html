@@ -4,11 +4,13 @@
     <div class="min-w-0">
       <h1 class="h6 fw-bold mb-0 text-truncate">{{ document?.title }}</h1>
       <div class="small text-muted" *ngIf="document">
-        <span *ngIf="document.deadline">Cierre: {{ document.deadline | date: 'short' }}</span>
+        <span *ngIf="document.deadline">Cierre: {{ document.deadline | date: 'shortDate' }}</span>
         <span *ngIf="document.debate_closed" class="ms-2 text-danger fw-semibold">· Debate cerrado</span>
       </div>
     </div>
     <div class="d-flex align-items-center gap-2 flex-shrink-0">
+      <button (click)="download()" class="btn btn-sm btn-outline-secondary">Descargar .md</button>
+      <button (click)="openReportModal()" class="btn btn-sm btn-outline-secondary">Informe PDF</button>
       <button (click)="zoomOut()" class="btn btn-sm btn-outline-secondary">−</button>
       <span class="small text-muted" style="min-width: 2.5rem; text-align: center;">
         {{ (zoom * 100) | number: '1.0-0' }}%
@@ -99,6 +101,24 @@
         </div>
 
         <div *ngIf="comments.length === 0 && !loading" class="text-muted small">Sin comentarios todavía.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: generar informe -->
+  <div *ngIf="showReportModal" class="modal d-block" tabindex="-1" style="background: rgba(0, 0, 0, 0.5);">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Generar informe PDF</h5>
+          <button type="button" class="btn-close" (click)="showReportModal = false" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">¿Quieres incluir los comentarios en el informe?</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="showReportModal = false">Cancelar</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="downloadReport(false)">Solo documento</button>
+          <button type="button" class="btn btn-primary btn-sm" (click)="downloadReport(true)">Con comentarios</button>
+        </div>
       </div>
     </div>
   </div>

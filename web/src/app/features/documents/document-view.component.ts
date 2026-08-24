@@ -32,6 +32,7 @@ export class DocumentViewComponent implements OnInit {
   pendingAnchor: PendingAnchor | null = null;
   replyingTo: number | null = null;
   replyBody = '';
+  showReportModal = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -58,6 +59,41 @@ export class DocumentViewComponent implements OnInit {
       this.comments = cs;
       setTimeout(() => this.applyAnchors());
     });
+  }
+
+  // ---- Descarga / informe ----
+  download(): void {
+    if (!this.document) return;
+    this.api
+      .downloadDocument(this.document.id)
+      .subscribe((blob) => this.saveBlob(blob, `${this.baseName()}.md`));
+  }
+
+  openReportModal(): void {
+    this.showReportModal = true;
+  }
+
+  downloadReport(includeComments: boolean): void {
+    if (!this.document) return;
+    this.showReportModal = false;
+    this.api
+      .getReport(this.document.id, includeComments)
+      .subscribe((blob) => this.saveBlob(blob, `${this.baseName()}.pdf`));
+  }
+
+  private baseName(): string {
+    return (this.document?.title || 'documento').replace(/\.(md|markdown|pdf)$/i, '');
+  }
+
+  private saveBlob(blob: Blob, filename: string): void {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 
   // ---- Selección de texto y anclaje ----

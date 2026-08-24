@@ -6,12 +6,12 @@ from . import models
 
 
 def document_accessible(user: models.User, document: models.Document, db: Session) -> bool:
-    """Un usuario puede ver/comentar un documento si es admin, si el documento
-    no está asignado a ningún grupo, o si pertenece al grupo asignado."""
+    """Un usuario solo puede ver/comentar un documento si es admin o si el
+    documento está asignado a un grupo del que es miembro."""
     if user.is_admin:
         return True
     if document.group_id is None:
-        return True
+        return False
     return (
         db.query(models.group_members)
         .filter(

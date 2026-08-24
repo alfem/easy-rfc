@@ -22,6 +22,17 @@ export class ApiService {
     return this.http.get<DocumentDetail>(`${API_URL}/documents/${id}`);
   }
 
+  downloadDocument(id: number): Observable<Blob> {
+    return this.http.get(`${API_URL}/documents/${id}/download`, { responseType: 'blob' });
+  }
+
+  getReport(id: number, includeComments = true): Observable<Blob> {
+    return this.http.get(`${API_URL}/documents/${id}/report`, {
+      params: { include_comments: String(includeComments) },
+      responseType: 'blob',
+    });
+  }
+
   uploadDocument(title: string, file: File): Observable<DocumentDetail> {
     const fd = new FormData();
     fd.append('title', title);
@@ -46,6 +57,10 @@ export class ApiService {
 
   closeDocument(id: number): Observable<DocumentDetail> {
     return this.http.post<DocumentDetail>(`${API_URL}/documents/${id}/close`, {});
+  }
+
+  reopenDocument(id: number): Observable<DocumentDetail> {
+    return this.http.post<DocumentDetail>(`${API_URL}/documents/${id}/reopen`, {});
   }
 
   deleteDocument(id: number): Observable<void> {
@@ -79,7 +94,7 @@ export class ApiService {
     return this.http.get<User[]>(`${API_URL}/users`);
   }
 
-  createUser(data: { username: string; email: string; password: string; is_admin: boolean }): Observable<User> {
+  createUser(data: { username: string; email: string; password: string; is_admin: boolean; source?: string }): Observable<User> {
     return this.http.post<User>(`${API_URL}/users`, data);
   }
 
@@ -119,5 +134,14 @@ export class ApiService {
 
   syncRepo(id: number): Observable<Repo> {
     return this.http.post<Repo>(`${API_URL}/repos/${id}/sync`, {});
+  }
+
+  // LDAP (admin)
+  getLdapSettings(): Observable<Record<string, string>> {
+    return this.http.get<Record<string, string>>(`${API_URL}/ldap/settings`);
+  }
+
+  updateLdapSettings(data: Record<string, string>): Observable<Record<string, string>> {
+    return this.http.put<Record<string, string>>(`${API_URL}/ldap/settings`, data);
   }
 }

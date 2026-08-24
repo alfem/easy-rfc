@@ -25,8 +25,9 @@ class UserOut(BaseModel):
 class UserCreate(BaseModel):
     username: str
     email: str = ""
-    password: str
+    password: str = ""
     is_admin: bool = False
+    source: str = "local"  # local | ldap
 
 
 class UserUpdate(BaseModel):
