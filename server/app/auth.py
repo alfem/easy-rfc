@@ -12,7 +12,7 @@ from . import models
 from .config import settings
 from .db import get_db
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/token")
 
 _ALGORITHM = "HS256"
 

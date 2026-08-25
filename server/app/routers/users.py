@@ -7,7 +7,7 @@ from .. import models, schemas
 from ..auth import hash_password, require_admin
 from ..db import get_db
 
-router = APIRouter(prefix="/users", tags=["users"])
+router = APIRouter(prefix="/api/users", tags=["users"])
 
 
 @router.get("", response_model=list[schemas.UserOut])

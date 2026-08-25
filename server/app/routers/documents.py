@@ -15,7 +15,7 @@ from ..db import get_db
 from ..git_repos import read_file_from_repo
 from ..report import generate_report
 
-router = APIRouter(prefix="/documents", tags=["documents"])
+router = APIRouter(prefix="/api/documents", tags=["documents"])
 
 
 @router.get("", response_model=list[schemas.DocumentOut])

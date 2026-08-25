@@ -8,7 +8,7 @@ from .. import ldap, models, schemas
 from ..auth import create_access_token, get_current_user, verify_password
 from ..db import get_db
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 @router.post("/token", response_model=schemas.Token)

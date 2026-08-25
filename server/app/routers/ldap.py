@@ -7,7 +7,7 @@ from .. import ldap, models
 from ..auth import require_admin
 from ..db import get_db
 
-router = APIRouter(prefix="/ldap", tags=["ldap"])
+router = APIRouter(prefix="/api/ldap", tags=["ldap"])
 
 
 def _save(db: Session, data: dict) -> None:

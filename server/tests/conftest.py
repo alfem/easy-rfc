@@ -27,7 +27,7 @@ def client():
 
 def auth_header(client, username: str, password: str) -> dict:
     resp = client.post(
-        "/auth/token", data={"username": username, "password": password}
+        "/api/auth/token", data={"username": username, "password": password}
     )
     assert resp.status_code == 200, resp.text
     return {"Authorization": f"Bearer {resp.json()['access_token']}"}

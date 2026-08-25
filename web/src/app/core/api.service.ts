@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Comment, DocumentDetail, DocumentSummary, Group, Repo, User } from './models';
 
-export const API_URL = 'http://localhost:8000';
+export const API_URL = '/api';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {

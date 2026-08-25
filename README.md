@@ -23,6 +23,7 @@ cp .env.example .env        # adjust credentials if you want
 
 - Interactive documentation (OpenAPI): http://127.0.0.1:8000/docs
 - Health check: http://127.0.0.1:8000/health
+- The API is exposed under the `/api` prefix (e.g. `/api/auth/token`, `/api/documents`).
 - On startup it creates the administrator user (default `admin` / `admin`).
 
 ### Tests
@@ -40,7 +41,13 @@ npm install
 npm start                  # serves at http://localhost:4200
 ```
 
-The API URL is in `web/src/app/core/api.service.ts` (`API_URL`, default `http://localhost:8000`).
+The frontend calls the API through a relative `/api` path. In development, `npm start`
+proxies `/api` to `http://localhost:8000` (see `web/proxy.conf.json`).
+
+## Deployment (OpenShift)
+
+See [`deploy/README.md`](deploy/README.md) for the single-container OpenShift
+deployment (Dockerfile + Kubernetes/OpenShift manifests).
 
 ## Features
 

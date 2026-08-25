@@ -11,7 +11,7 @@ def test_health(client):
 
 def test_login_and_me(client):
     headers = auth_header(client, "admin", "admin")
-    resp = client.get("/auth/me", headers=headers)
+    resp = client.get("/api/auth/me", headers=headers)
     assert resp.status_code == 200
     assert resp.json()["username"] == "admin"
     assert resp.json()["is_admin"] is True
@@ -20,7 +20,7 @@ def test_login_and_me(client):
 def test_create_user_and_login(client):
     admin = auth_header(client, "admin", "admin")
     resp = client.post(
-        "/users",
+        "/api/users",
         json={"username": "alice", "email": "alice@example.com", "password": "secret"},
         headers=admin,
     )
@@ -33,13 +33,13 @@ def test_create_user_and_login(client):
 def test_non_admin_cannot_create_user(client):
     admin = auth_header(client, "admin", "admin")
     client.post(
-        "/users",
+        "/api/users",
         json={"username": "bob", "email": "b@example.com", "password": "secret"},
         headers=admin,
     )
     bob = auth_header(client, "bob", "secret")
     resp = client.post(
-        "/users",
+        "/api/users",
         json={"username": "eve", "email": "e@example.com", "password": "secret"},
         headers=bob,
     )
@@ -51,7 +51,7 @@ def test_document_and_comments_flow(client):
 
     # Upload a markdown document
     resp = client.post(
-        "/documents/upload",
+        "/api/documents/upload",
         data={"title": "Example"},
         files={"file": ("example.md", b"# Title\n\nTest paragraph.", "text/markdown")},
         headers=admin,
@@ -61,13 +61,13 @@ def test_document_and_comments_flow(client):
     assert doc["content"] == "# Title\n\nTest paragraph."
 
     # List documents
-    resp = client.get("/documents", headers=admin)
+    resp = client.get("/api/documents", headers=admin)
     assert resp.status_code == 200
     assert len(resp.json()) == 1
 
     # General comment
     resp = client.post(
-        f"/documents/{doc['id']}/comments",
+        f"/api/documents/{doc['id']}/comments",
         json={"body": "General comment"},
         headers=admin,
     )
@@ -77,7 +77,7 @@ def test_document_and_comments_flow(client):
 
     # Linked comment
     resp = client.post(
-        f"/documents/{doc['id']}/comments",
+        f"/api/documents/{doc['id']}/comments",
         json={"body": "Linked comment", "link_start": 2, "link_end": 7, "link_text": "Title"},
         headers=admin,
     )
@@ -87,7 +87,7 @@ def test_document_and_comments_flow(client):
 
     # Threaded reply
     resp = client.post(
-        f"/comments/{linked_id}/reply",
+        f"/api/comments/{linked_id}/reply",
         json={"body": "Reply"},
         headers=admin,
     )
@@ -95,7 +95,7 @@ def test_document_and_comments_flow(client):
     assert resp.json()["parent_id"] == linked_id
 
     # List comments
-    resp = client.get(f"/documents/{doc['id']}/comments", headers=admin)
+    resp = client.get(f"/api/documents/{doc['id']}/comments", headers=admin)
     assert resp.status_code == 200
     assert len(resp.json()) == 3
 
@@ -103,14 +103,14 @@ def test_document_and_comments_flow(client):
 def test_download_document(client):
     admin = auth_header(client, "admin", "admin")
     resp = client.post(
-        "/documents/upload",
+        "/api/documents/upload",
         data={"title": "guide.md"},
         files={"file": ("guide.md", b"# Guide\n\n- item1\n- item2", "text/markdown")},
         headers=admin,
     )
     doc = resp.json()
 
-    resp = client.get(f"/documents/{doc['id']}/download", headers=admin)
+    resp = client.get(f"/api/documents/{doc['id']}/download", headers=admin)
     assert resp.status_code == 200
     assert resp.headers["content-type"].startswith("text/markdown")
     assert "attachment" in resp.headers["content-disposition"]
@@ -121,20 +121,20 @@ def test_download_document(client):
 def test_document_report(client):
     admin = auth_header(client, "admin", "admin")
     resp = client.post(
-        "/documents/upload",
+        "/api/documents/upload",
         data={"title": "report"},
         files={"file": ("report.md", b"# Title\n\nText.\n\n- a\n- b", "text/markdown")},
         headers=admin,
     )
     doc = resp.json()
     client.post(
-        f"/documents/{doc['id']}/comments",
+        f"/api/documents/{doc['id']}/comments",
         json={"body": "comment", "link_start": 2, "link_end": 7, "link_text": "Title"},
         headers=admin,
     )
-    client.post(f"/documents/{doc['id']}/comments", json={"body": "general"}, headers=admin)
+    client.post(f"/api/documents/{doc['id']}/comments", json={"body": "general"}, headers=admin)
 
-    resp = client.get(f"/documents/{doc['id']}/report", headers=admin)
+    resp = client.get(f"/api/documents/{doc['id']}/report", headers=admin)
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "application/pdf"
     assert resp.content.startswith(b"%PDF")
@@ -142,7 +142,7 @@ def test_document_report(client):
     assert full_len > 500
 
     # without comments: valid PDF and smaller than the full one
-    resp = client.get(f"/documents/{doc['id']}/report?include_comments=false", headers=admin)
+    resp = client.get(f"/api/documents/{doc['id']}/report?include_comments=false", headers=admin)
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "application/pdf"
     assert resp.content.startswith(b"%PDF")
@@ -151,13 +151,13 @@ def test_document_report(client):
 
 def test_ldap_settings(client):
     admin = auth_header(client, "admin", "admin")
-    resp = client.get("/ldap/settings", headers=admin)
+    resp = client.get("/api/ldap/settings", headers=admin)
     assert resp.status_code == 200
     assert resp.json()["ldap.enabled"] == "false"
     assert resp.json()["ldap.bind_password"] == ""
 
     resp = client.put(
-        "/ldap/settings",
+        "/api/ldap/settings",
         json={"ldap.enabled": "true", "ldap.server": "ldap://ldap.example.com"},
         headers=admin,
     )
@@ -166,7 +166,7 @@ def test_ldap_settings(client):
     assert resp.json()["ldap.server"] == "ldap://ldap.example.com"
 
     # disable so it doesn't affect the other tests
-    client.put("/ldap/settings", json={"ldap.enabled": "false"}, headers=admin)
+    client.put("/api/ldap/settings", json={"ldap.enabled": "false"}, headers=admin)
 
 
 def test_ldap_only_registered_users(client, monkeypatch):
@@ -176,7 +176,7 @@ def test_ldap_only_registered_users(client, monkeypatch):
 
     # Register an LDAP user (no local password)
     resp = client.post(
-        "/users",
+        "/api/users",
         json={"username": "ldapuser", "email": "", "password": "", "source": "ldap"},
         headers=admin,
     )
@@ -184,19 +184,19 @@ def test_ldap_only_registered_users(client, monkeypatch):
     assert resp.json()["source"] == "ldap"
 
     # Enable LDAP and simulate always-successful LDAP authentication
-    client.put("/ldap/settings", json={"ldap.enabled": "true"}, headers=admin)
+    client.put("/api/ldap/settings", json={"ldap.enabled": "true"}, headers=admin)
     monkeypatch.setattr(ldap_module, "authenticate_ldap", lambda *a, **k: True)
 
     # The registered LDAP user can sign in
-    resp = client.post("/auth/token", data={"username": "ldapuser", "password": "x"})
+    resp = client.post("/api/auth/token", data={"username": "ldapuser", "password": "x"})
     assert resp.status_code == 200
 
     # An unregistered user cannot sign in (no auto-provisioning)
-    resp = client.post("/auth/token", data={"username": "unknown", "password": "x"})
+    resp = client.post("/api/auth/token", data={"username": "unknown", "password": "x"})
     assert resp.status_code == 400
 
     # disable LDAP
-    client.put("/ldap/settings", json={"ldap.enabled": "false"}, headers=admin)
+    client.put("/api/ldap/settings", json={"ldap.enabled": "false"}, headers=admin)
 
 
 def test_document_visibility_by_group(client):
@@ -204,7 +204,7 @@ def test_document_visibility_by_group(client):
 
     # Unassigned document
     resp = client.post(
-        "/documents/upload",
+        "/api/documents/upload",
         data={"title": "doc-unassigned"},
         files={"file": ("d.md", b"# Doc\n\ntext", "text/markdown")},
         headers=admin,
@@ -213,7 +213,7 @@ def test_document_visibility_by_group(client):
 
     # User with no groups
     resp = client.post(
-        "/users",
+        "/api/users",
         json={"username": "pepe", "email": "", "password": "secret"},
         headers=admin,
     )
@@ -221,22 +221,22 @@ def test_document_visibility_by_group(client):
     pepe = auth_header(client, "pepe", "secret")
 
     # With no groups they see no documents (not even unassigned ones)
-    resp = client.get("/documents", headers=pepe)
+    resp = client.get("/api/documents", headers=pepe)
     assert resp.status_code == 200
     assert resp.json() == []
 
     # And cannot access the unassigned document
-    resp = client.get(f"/documents/{doc['id']}", headers=pepe)
+    resp = client.get(f"/api/documents/{doc['id']}", headers=pepe)
     assert resp.status_code == 403
 
     # Assign pepe to a group and the document to that group
-    resp = client.post("/groups", json={"name": "group1"}, headers=admin)
+    resp = client.post("/api/groups", json={"name": "group1"}, headers=admin)
     gid = resp.json()["id"]
-    client.put(f"/groups/{gid}/members", json={"member_ids": [pepe_id]}, headers=admin)
-    client.post(f"/documents/{doc['id']}/assign", json={"group_id": gid}, headers=admin)
+    client.put(f"/api/groups/{gid}/members", json={"member_ids": [pepe_id]}, headers=admin)
+    client.post(f"/api/documents/{doc['id']}/assign", json={"group_id": gid}, headers=admin)
 
     # Now pepe sees only that document
-    resp = client.get("/documents", headers=pepe)
+    resp = client.get("/api/documents", headers=pepe)
     assert resp.status_code == 200
     assert [d["id"] for d in resp.json()] == [doc["id"]]
 
@@ -244,7 +244,7 @@ def test_document_visibility_by_group(client):
 def test_document_assign_deadline(client):
     admin = auth_header(client, "admin", "admin")
     resp = client.post(
-        "/documents/upload",
+        "/api/documents/upload",
         data={"title": "doc-deadline"},
         files={"file": ("d.md", b"# h", "text/markdown")},
         headers=admin,
@@ -253,7 +253,7 @@ def test_document_assign_deadline(client):
 
     # Assign a deadline in naive format (no timezone)
     resp = client.post(
-        f"/documents/{doc['id']}/assign",
+        f"/api/documents/{doc['id']}/assign",
         json={"group_id": None, "deadline": "2026-09-01T15:00"},
         headers=admin,
     )
@@ -261,7 +261,7 @@ def test_document_assign_deadline(client):
     assert resp.json()["deadline"] is not None
 
     # Read back: the date/time must be preserved without shifting
-    resp = client.get(f"/documents/{doc['id']}", headers=admin)
+    resp = client.get(f"/api/documents/{doc['id']}", headers=admin)
     deadline = resp.json()["deadline"]
     assert deadline is not None
     assert deadline.startswith("2026-09-01T15:00")
@@ -270,7 +270,7 @@ def test_document_assign_deadline(client):
 def test_document_close_reopen(client):
     admin = auth_header(client, "admin", "admin")
     resp = client.post(
-        "/documents/upload",
+        "/api/documents/upload",
         data={"title": "doc-close"},
         files={"file": ("d.md", b"# h", "text/markdown")},
         headers=admin,
@@ -278,11 +278,11 @@ def test_document_close_reopen(client):
     doc = resp.json()
 
     # close
-    resp = client.post(f"/documents/{doc['id']}/close", headers=admin)
+    resp = client.post(f"/api/documents/{doc['id']}/close", headers=admin)
     assert resp.status_code == 200
     assert resp.json()["debate_closed"] is True
 
     # reopen
-    resp = client.post(f"/documents/{doc['id']}/reopen", headers=admin)
+    resp = client.post(f"/api/documents/{doc['id']}/reopen", headers=admin)
     assert resp.status_code == 200
     assert resp.json()["debate_closed"] is False

@@ -12,6 +12,8 @@ class Settings(BaseSettings):
 
     data_dir: str = "./data"
     database_url: str = "sqlite:///./data/easy-rfc.db"
+    # Path to the built frontend (served when set; used for single-container deploys)
+    static_dir: str = ""
     secret_key: str = "change-me-in-production"
     access_token_expire_minutes: int = 60 * 24  # 24h
 

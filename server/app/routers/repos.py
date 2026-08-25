@@ -10,7 +10,7 @@ from ..auth import require_admin
 from ..db import get_db
 from ..git_repos import sync_repo
 
-router = APIRouter(prefix="/repos", tags=["repos"])
+router = APIRouter(prefix="/api/repos", tags=["repos"])
 
 
 @router.get("", response_model=list[schemas.RepoOut])

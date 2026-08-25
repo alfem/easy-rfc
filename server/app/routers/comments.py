@@ -8,7 +8,7 @@ from ..access import document_accessible
 from ..auth import get_current_user
 from ..db import get_db
 
-router = APIRouter(tags=["comments"])
+router = APIRouter(prefix="/api", tags=["comments"])
 
 
 def to_comment_out(c: models.Comment) -> schemas.CommentOut:

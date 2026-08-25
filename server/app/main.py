@@ -1,14 +1,16 @@
 """FastAPI application entry point."""
 
 import logging
+import os
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(levelname)s %(name)s: %(message)s",
 )
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from . import models  # noqa: F401  (registers the models in Base.metadata)
 from .config import settings
@@ -63,3 +65,23 @@ app.include_router(ldap.router)
 app.include_router(repos.router)
 app.include_router(documents.router)
 app.include_router(comments.router)
+
+
+# Serve the built frontend (SPA) when a static dir is configured.
+_STATIC_DIR = settings.static_dir
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def spa_fallback(full_path: str):
+    if not _STATIC_DIR:
+        raise HTTPException(status_code=404, detail="Not found")
+    # Unknown /api/* paths should return 404, not the SPA.
+    if full_path == "api" or full_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="Not found")
+    file_path = os.path.join(_STATIC_DIR, full_path)
+    if full_path and os.path.isfile(file_path):
+        return FileResponse(file_path)
+    index = os.path.join(_STATIC_DIR, "index.html")
+    if os.path.isfile(index):
+        return FileResponse(index)
+    raise HTTPException(status_code=404, detail="Not found")

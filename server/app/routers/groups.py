@@ -7,7 +7,7 @@ from .. import models, schemas
 from ..auth import require_admin
 from ..db import get_db
 
-router = APIRouter(prefix="/groups", tags=["groups"])
+router = APIRouter(prefix="/api/groups", tags=["groups"])
 
 
 @router.get("", response_model=list[schemas.GroupOut])
