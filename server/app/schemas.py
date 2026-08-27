@@ -36,6 +36,10 @@ class UserUpdate(BaseModel):
     is_admin: bool | None = None
 
 
+class UserGroupsUpdate(BaseModel):
+    group_ids: list[int]
+
+
 # --- Groups ---
 class GroupOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)

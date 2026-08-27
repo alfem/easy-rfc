@@ -98,6 +98,14 @@ export class ApiService {
     return this.http.post<User>(`${API_URL}/users`, data);
   }
 
+  updateUser(id: number, data: { email?: string; password?: string; is_admin?: boolean }): Observable<User> {
+    return this.http.patch<User>(`${API_URL}/users/${id}`, data);
+  }
+
+  setUserGroups(userId: number, groupIds: number[]): Observable<User> {
+    return this.http.put<User>(`${API_URL}/users/${userId}/groups`, { group_ids: groupIds });
+  }
+
   deleteUser(id: number): Observable<void> {
     return this.http.delete<void>(`${API_URL}/users/${id}`);
   }

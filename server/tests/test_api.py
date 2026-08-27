@@ -288,6 +288,46 @@ def test_document_close_reopen(client):
     assert resp.json()["debate_closed"] is False
 
 
+def test_user_group_assignment(client):
+    admin = auth_header(client, "admin", "admin")
+
+    resp = client.post(
+        "/api/users",
+        json={"username": "carol", "email": "c@example.com", "password": "secret"},
+        headers=admin,
+    )
+    carol_id = resp.json()["id"]
+    g1 = client.post("/api/groups", json={"name": "g1"}, headers=admin).json()
+    g2 = client.post("/api/groups", json={"name": "g2"}, headers=admin).json()
+
+    # Assign carol to both groups from the user side
+    resp = client.put(
+        f"/api/users/{carol_id}/groups", json={"group_ids": [g1["id"], g2["id"]]}, headers=admin
+    )
+    assert resp.status_code == 200
+
+    # The groups report carol as a member
+    members = {
+        g["id"]: [m["id"] for m in g["members"]]
+        for g in client.get("/api/groups", headers=admin).json()
+    }
+    assert carol_id in members[g1["id"]]
+    assert carol_id in members[g2["id"]]
+
+    # Replacing the list keeps only g1
+    client.put(f"/api/users/{carol_id}/groups", json={"group_ids": [g1["id"]]}, headers=admin)
+    members = {
+        g["id"]: [m["id"] for m in g["members"]]
+        for g in client.get("/api/groups", headers=admin).json()
+    }
+    assert carol_id in members[g1["id"]]
+    assert carol_id not in members[g2["id"]]
+
+    # Unknown user
+    resp = client.put("/api/users/999999/groups", json={"group_ids": []}, headers=admin)
+    assert resp.status_code == 404
+
+
 def test_document_activity_log(client):
     from app import models
     from app.db import SessionLocal

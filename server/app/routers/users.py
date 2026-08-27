@@ -69,6 +69,27 @@ def update_user(
     return user
 
 
+@router.put("/{user_id}/groups", response_model=schemas.UserOut)
+def set_user_groups(
+    user_id: int,
+    data: schemas.UserGroupsUpdate,
+    db: Session = Depends(get_db),
+    _: models.User = Depends(require_admin),
+):
+    user = db.get(models.User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    groups = (
+        db.query(models.Group).filter(models.Group.id.in_(data.group_ids)).all()
+        if data.group_ids
+        else []
+    )
+    user.groups = groups
+    db.commit()
+    db.refresh(user)
+    return user
+
+
 @router.delete("/{user_id}", status_code=204)
 def delete_user(
     user_id: int,
