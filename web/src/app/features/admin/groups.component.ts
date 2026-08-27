@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { Group, User } from '../../core/models';
+import { ConfirmModalComponent } from '../../shared/confirm-modal.component';
 
 @Component({
   selector: 'app-groups',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ConfirmModalComponent],
   template: `
     <div class="mx-auto" style="max-width: 52rem;">
       <h2 class="h5 fw-semibold mb-3">Groups</h2>
@@ -39,7 +40,7 @@ import { Group, User } from '../../core/models';
               style="cursor: pointer;"
             >
               <span>{{ g.name }}</span>
-              <button (click)="$event.stopPropagation(); remove(g.id)" class="btn btn-link btn-sm text-danger p-0">
+              <button (click)="$event.stopPropagation(); deleteTarget = g" class="btn btn-link btn-sm text-danger p-0">
                 Delete
               </button>
             </div>
@@ -62,6 +63,14 @@ import { Group, User } from '../../core/models';
           </div>
         </div>
       </div>
+
+      <app-confirm-modal
+        *ngIf="deleteTarget"
+        title="Delete group"
+        [message]="'Delete «' + deleteTarget.name + '»? This cannot be undone.'"
+        (confirmed)="confirmDelete()"
+        (cancelled)="deleteTarget = null"
+      ></app-confirm-modal>
     </div>
   `,
 })
@@ -72,6 +81,7 @@ export class GroupsComponent implements OnInit {
   description = '';
   selectedGroupId: number | null = null;
   memberCheck: { [userId: number]: boolean } = {};
+  deleteTarget: Group | null = null;
 
   constructor(private api: ApiService) {}
 
@@ -92,9 +102,12 @@ export class GroupsComponent implements OnInit {
     });
   }
 
-  remove(id: number): void {
-    this.api.deleteGroup(id).subscribe(() => {
-      if (this.selectedGroupId === id) this.selectedGroupId = null;
+  confirmDelete(): void {
+    const target = this.deleteTarget;
+    if (!target) return;
+    this.api.deleteGroup(target.id).subscribe(() => {
+      this.deleteTarget = null;
+      if (this.selectedGroupId === target.id) this.selectedGroupId = null;
       this.load();
     });
   }

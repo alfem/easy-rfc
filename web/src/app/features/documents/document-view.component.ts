@@ -6,6 +6,7 @@ import { marked } from 'marked';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { Comment, DocumentDetail } from '../../core/models';
+import { ConfirmModalComponent } from '../../shared/confirm-modal.component';
 
 interface PendingLink {
   start: number;
@@ -16,7 +17,7 @@ interface PendingLink {
 @Component({
   selector: 'app-document-view',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ConfirmModalComponent],
   templateUrl: './document-view.component.html',
 })
 export class DocumentViewComponent implements OnInit {
@@ -33,6 +34,7 @@ export class DocumentViewComponent implements OnInit {
   replyingTo: number | null = null;
   replyBody = '';
   showReportModal = false;
+  deleteTarget: Comment | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -184,8 +186,13 @@ export class DocumentViewComponent implements OnInit {
     });
   }
 
-  deleteComment(id: number): void {
-    this.api.deleteComment(id).subscribe(() => this.loadComments());
+  confirmDelete(): void {
+    const target = this.deleteTarget;
+    if (!target) return;
+    this.api.deleteComment(target.id).subscribe(() => {
+      this.deleteTarget = null;
+      this.loadComments();
+    });
   }
 
   canDelete(c: Comment): boolean {

@@ -77,7 +77,7 @@
             <p class="mb-1" style="white-space: pre-wrap;">{{ c.body }}</p>
             <div class="d-flex gap-3" (click)="$event.stopPropagation()">
               <button (click)="startReply(c.id)" class="btn btn-link btn-sm p-0">Reply</button>
-              <button *ngIf="canDelete(c)" (click)="deleteComment(c.id)" class="btn btn-link btn-sm p-0 text-danger">
+              <button *ngIf="canDelete(c)" (click)="deleteTarget = c" class="btn btn-link btn-sm p-0 text-danger">
                 Delete
               </button>
             </div>
@@ -104,6 +104,15 @@
       </div>
     </div>
   </div>
+
+  <!-- Delete comment modal -->
+  <app-confirm-modal
+    *ngIf="deleteTarget"
+    title="Delete comment"
+    message="Delete this comment? This cannot be undone."
+    (confirmed)="confirmDelete()"
+    (cancelled)="deleteTarget = null"
+  ></app-confirm-modal>
 
   <!-- Report modal -->
   <div *ngIf="showReportModal" class="modal d-block" tabindex="-1" style="background: rgba(0, 0, 0, 0.5);">

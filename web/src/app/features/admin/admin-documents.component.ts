@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { DocumentSummary, Group, Repo } from '../../core/models';
+import { ConfirmModalComponent } from '../../shared/confirm-modal.component';
 
 @Component({
   selector: 'app-admin-documents',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ConfirmModalComponent],
   template: `
     <div class="mx-auto" style="max-width: 74rem;">
       <h2 class="h5 fw-semibold mb-3">Documents</h2>
@@ -65,7 +66,7 @@ import { DocumentSummary, Group, Repo } from '../../core/models';
                 <button *ngIf="isDirty(d.id)" (click)="save(d.id)" class="btn btn-sm btn-primary me-1">Save changes</button>
                 <button *ngIf="!d.debate_closed" (click)="close(d.id)" class="btn btn-sm btn-outline-secondary me-1">Close</button>
                 <button *ngIf="d.debate_closed" (click)="reopen(d.id)" class="btn btn-sm btn-outline-success me-1">Reopen</button>
-                <button (click)="remove(d.id)" class="btn btn-sm btn-outline-danger">Delete</button>
+                <button (click)="deleteTarget = d" class="btn btn-sm btn-outline-danger">Delete</button>
               </td>
             </tr>
             <tr *ngIf="documents.length === 0">
@@ -74,6 +75,14 @@ import { DocumentSummary, Group, Repo } from '../../core/models';
           </tbody>
         </table>
       </div>
+
+      <app-confirm-modal
+        *ngIf="deleteTarget"
+        title="Delete document"
+        [message]="'Delete «' + deleteTarget.title + '»? This cannot be undone.'"
+        (confirmed)="confirmDelete()"
+        (cancelled)="deleteTarget = null"
+      ></app-confirm-modal>
     </div>
   `,
 })
@@ -92,6 +101,7 @@ export class AdminDocumentsComponent implements OnInit {
   assignGroup: { [id: number]: string } = {};
   assignDeadline: { [id: number]: string } = {};
   dirty = new Set<number>();
+  deleteTarget: DocumentSummary | null = null;
 
   constructor(private api: ApiService) {}
 
@@ -170,8 +180,12 @@ export class AdminDocumentsComponent implements OnInit {
     this.api.reopenDocument(id).subscribe(() => this.loadDocs());
   }
 
-  remove(id: number): void {
-    if (!confirm('Are you sure you want to delete this document?')) return;
-    this.api.deleteDocument(id).subscribe(() => this.loadDocs());
+  confirmDelete(): void {
+    const target = this.deleteTarget;
+    if (!target) return;
+    this.api.deleteDocument(target.id).subscribe(() => {
+      this.deleteTarget = null;
+      this.loadDocs();
+    });
   }
 }

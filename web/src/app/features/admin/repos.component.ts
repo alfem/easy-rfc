@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { Repo } from '../../core/models';
+import { ConfirmModalComponent } from '../../shared/confirm-modal.component';
 
 @Component({
   selector: 'app-repos',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ConfirmModalComponent],
   template: `
     <div class="mx-auto" style="max-width: 52rem;">
       <h2 class="h5 fw-semibold mb-3">Source repositories</h2>
@@ -53,12 +54,20 @@ import { Repo } from '../../core/models';
               <td>{{ r.last_synced_at ? (r.last_synced_at | date: 'short') : '—' }}</td>
               <td class="text-end">
                 <button (click)="sync(r.id)" class="btn btn-link btn-sm text-primary p-0 me-2">Sync</button>
-                <button (click)="remove(r.id)" class="btn btn-link btn-sm text-danger p-0">Delete</button>
+                <button (click)="deleteTarget = r" class="btn btn-link btn-sm text-danger p-0">Delete</button>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
+
+      <app-confirm-modal
+        *ngIf="deleteTarget"
+        title="Delete repository"
+        [message]="'Delete «' + deleteTarget.name + '»? This cannot be undone.'"
+        (confirmed)="confirmDelete()"
+        (cancelled)="deleteTarget = null"
+      ></app-confirm-modal>
     </div>
   `,
 })
@@ -68,6 +77,7 @@ export class ReposComponent implements OnInit {
   url = '';
   username = '';
   credential = '';
+  deleteTarget: Repo | null = null;
 
   constructor(private api: ApiService) {}
 
@@ -94,8 +104,13 @@ export class ReposComponent implements OnInit {
       });
   }
 
-  remove(id: number): void {
-    this.api.deleteRepo(id).subscribe(() => this.load());
+  confirmDelete(): void {
+    const target = this.deleteTarget;
+    if (!target) return;
+    this.api.deleteRepo(target.id).subscribe(() => {
+      this.deleteTarget = null;
+      this.load();
+    });
   }
 
   sync(id: number): void {
