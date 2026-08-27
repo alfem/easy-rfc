@@ -286,3 +286,46 @@ def test_document_close_reopen(client):
     resp = client.post(f"/api/documents/{doc['id']}/reopen", headers=admin)
     assert resp.status_code == 200
     assert resp.json()["debate_closed"] is False
+
+
+def test_document_activity_log(client):
+    from app import models
+    from app.db import SessionLocal
+
+    admin = auth_header(client, "admin", "admin")
+    admin_id = client.get("/api/auth/me", headers=admin).json()["id"]
+
+    resp = client.post(
+        "/api/documents/upload",
+        data={"title": "activity"},
+        files={"file": ("a.md", b"# A\n\ntext", "text/markdown")},
+        headers=admin,
+    )
+    doc_id = resp.json()["id"]
+
+    # Views: detail and download
+    client.get(f"/api/documents/{doc_id}", headers=admin)
+    client.get(f"/api/documents/{doc_id}/download", headers=admin)
+    # Comment + reply
+    c = client.post(
+        f"/api/documents/{doc_id}/comments", json={"body": "hi"}, headers=admin
+    ).json()
+    client.post(f"/api/comments/{c['id']}/reply", json={"body": "reply"}, headers=admin)
+    # A failed access must NOT be logged
+    assert client.get("/api/documents/999999", headers=admin).status_code == 404
+
+    with SessionLocal() as db:
+        events = (
+            db.query(models.DocumentEvent)
+            .filter(models.DocumentEvent.document_id == doc_id)
+            .order_by(models.DocumentEvent.created_at)
+            .all()
+        )
+    assert [e.action for e in events] == ["view", "view", "comment", "comment"]
+    assert all(e.user_id == admin_id for e in events)
+
+    # The report still renders, with and without comments
+    for qs in ("", "?include_comments=false"):
+        resp = client.get(f"/api/documents/{doc_id}/report{qs}", headers=admin)
+        assert resp.status_code == 200
+        assert resp.content.startswith(b"%PDF")

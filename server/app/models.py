@@ -95,6 +95,26 @@ class Document(Base):
     comments: Mapped[list["Comment"]] = relationship(
         back_populates="document", cascade="all, delete-orphan"
     )
+    events: Mapped[list["DocumentEvent"]] = relationship(
+        back_populates="document", cascade="all, delete-orphan"
+    )
+
+
+class DocumentEvent(Base):
+    """Audit log of document activity: who viewed or commented, and when."""
+
+    __tablename__ = "document_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), index=True
+    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    action: Mapped[str] = mapped_column(String(16))  # view | comment
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+    document: Mapped[Document] = relationship(back_populates="events")
+    user: Mapped[User] = relationship()
 
 
 class Comment(Base):

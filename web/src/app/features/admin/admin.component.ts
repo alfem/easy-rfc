@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { UsersComponent } from './users.component';
 import { GroupsComponent } from './groups.component';
 import { ReposComponent } from './repos.component';
@@ -23,7 +24,7 @@ type TabKey = 'users' | 'groups' | 'repos' | 'documents' | 'ldap';
     <div class="d-flex flex-column h-100">
       <ul class="nav nav-tabs px-3 pt-2 bg-white border-bottom">
         <li class="nav-item" *ngFor="let t of tabs">
-          <button class="nav-link" [class.active]="tab === t.key" (click)="tab = t.key">
+          <button class="nav-link" [class.active]="tab === t.key" (click)="selectTab(t.key)">
             {{ t.label }}
           </button>
         </li>
@@ -38,7 +39,7 @@ type TabKey = 'users' | 'groups' | 'repos' | 'documents' | 'ldap';
     </div>
   `,
 })
-export class AdminComponent {
+export class AdminComponent implements OnInit {
   tab: TabKey = 'users';
   tabs: { key: TabKey; label: string }[] = [
     { key: 'users', label: 'Users' },
@@ -47,4 +48,21 @@ export class AdminComponent {
     { key: 'documents', label: 'Documents' },
     { key: 'ldap', label: 'LDAP' },
   ];
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+  ) {}
+
+  ngOnInit(): void {
+    // The tab lives in the URL so F5 (and back/forward) keeps it.
+    this.route.queryParamMap.subscribe((params) => {
+      const raw = params.get('tab');
+      this.tab = this.tabs.some((t) => t.key === raw) ? (raw as TabKey) : 'users';
+    });
+  }
+
+  selectTab(key: TabKey): void {
+    this.router.navigate([], { queryParams: { tab: key } });
+  }
 }

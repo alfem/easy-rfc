@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import models, schemas
 from ..access import document_accessible
+from ..activity import log_event
 from ..auth import get_current_user, require_admin
 from ..db import get_db
 from ..git_repos import read_file_from_repo
@@ -42,6 +43,8 @@ def get_document(
         raise HTTPException(status_code=404, detail="Document not found")
     if not document_accessible(user, document, db):
         raise HTTPException(status_code=403, detail="You do not have access to this document")
+    log_event(db, document.id, user.id, "view")
+    db.commit()
     return document
 
 
@@ -67,6 +70,8 @@ def download_document(
         raise HTTPException(status_code=404, detail="Document not found")
     if not document_accessible(user, document, db):
         raise HTTPException(status_code=403, detail="You do not have access to this document")
+    log_event(db, document.id, user.id, "view")
+    db.commit()
     return Response(
         content=document.content,
         media_type="text/markdown",
@@ -94,8 +99,14 @@ def document_report(
         .order_by(models.Comment.created_at)
         .all()
     )
+    events = (
+        db.query(models.DocumentEvent)
+        .filter(models.DocumentEvent.document_id == document_id)
+        .order_by(models.DocumentEvent.created_at)
+        .all()
+    )
     try:
-        pdf_bytes = generate_report(document, comments, include_comments)
+        pdf_bytes = generate_report(document, comments, include_comments, events)
     except Exception:
         raise HTTPException(status_code=500, detail="Error generating the PDF report")
     return Response(

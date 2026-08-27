@@ -87,6 +87,7 @@ def generate_report(
     document: models.Document,
     comments: list[models.Comment],
     include_comments: bool = True,
+    events: list[models.DocumentEvent] | None = None,
 ) -> bytes:
     pdf = ReportPDF(document.title)
     pdf.add_page()
@@ -103,6 +104,41 @@ def generate_report(
     html = md.markdown(_sanitize(document.content), extensions=["tables", "fenced_code"])
     pdf.set_font(family, "", 10)
     pdf.write_html(html)
+
+    # Activity (who viewed or commented, and when)
+    _section_title(pdf, "Activity")
+    if not events:
+        pdf.set_font(family, "", 10)
+        _line(pdf, "No activity recorded.")
+    else:
+        per_user: dict[int, dict[str, list]] = {}
+        names: dict[int, str] = {}
+        for e in events:
+            per_user.setdefault(e.user_id, {"view": [], "comment": []})[e.action].append(
+                e.created_at
+            )
+            names.setdefault(
+                e.user_id, _sanitize(e.user.username if e.user else f"#{e.user_id}")
+            )
+        pdf.set_font(family, "", 10)
+        for user_id, stamps in sorted(
+            per_user.items(), key=lambda kv: names[kv[0]].lower()
+        ):
+            parts = []
+            for action in ("view", "comment"):
+                ts = sorted(stamps[action])
+                if not ts:
+                    continue
+                label = f"{len(ts)} {action}" + ("s" if len(ts) != 1 else "")
+                if len(ts) == 1:
+                    label += f" ({ts[0].strftime('%Y-%m-%d %H:%M UTC')})"
+                else:
+                    label += (
+                        f" (first {ts[0].strftime('%Y-%m-%d %H:%M')}, "
+                        f"last {ts[-1].strftime('%Y-%m-%d %H:%M UTC')})"
+                    )
+                parts.append(label)
+            _para(pdf, f"• {names[user_id]}: " + "; ".join(parts))
 
     if include_comments:
         # Participants

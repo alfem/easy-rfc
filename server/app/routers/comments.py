@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from .. import models, schemas
 from ..access import document_accessible
+from ..activity import log_event
 from ..auth import get_current_user
 from ..db import get_db
 
@@ -74,6 +75,7 @@ def create_comment(
         body=data.body,
     )
     db.add(comment)
+    log_event(db, document_id, user.id, "comment")
     db.commit()
     db.refresh(comment)
     return to_comment_out(comment)
@@ -102,6 +104,7 @@ def reply(
         body=data.body,
     )
     db.add(reply_comment)
+    log_event(db, parent.document_id, user.id, "comment")
     db.commit()
     db.refresh(reply_comment)
     return to_comment_out(reply_comment)
